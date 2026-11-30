@@ -103,3 +103,54 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-invx],#inv
 function shopFromSel(){const F=shopFrom(),SA=mealSlots(),td=(new Date().getDay()+6)%7,d0=F?Math.min(F.di,td):td;let o=`<option value="all">Toute la semaine (lundi → dimanche)</option>`;
  for(let di=d0;di<7;di++)SA.forEach(([k,l],si)=>{o+=`<option value="${di}:${si}" ${F&&F.di===di&&F.si===si?"selected":""}>À partir ${/^collation/i.test(l)?"de la":"du"} ${l.toLowerCase()} de ${DLONG[WEEK[di]].toLowerCase()}${di===td?" (aujourd'hui)":""}</option>`});
  return `<label class="lab" for="shop-from">Mes courses couvrent</label><select class="txt" id="shop-from" style="font-size:16px;padding:12px">${o}</select>`}
+
+/* ================= Cuisiner à deux =================
+   Quelqu'un mange les mêmes plats que toi avec son propre objectif (ex. toi en masse, l'autre en sèche).
+   Sa portion est calculée avec SON profil (poids, taille, objectif) sur sa journée complète ; seuls les repas
+   partagés, les jours choisis, s'ajoutent à la liste de courses. PROF.duo2 = {on,n,sex,age,h,kg,act,freq,goal,sl,days} */
+const D2SL=[["pdj","Petit-déj"],["dej","Déjeuner"],["snack","Collation"],["din","Dîner"]];
+function duoP(){const d=PROF&&PROF.duo2;return d&&d.on&&d.kg&&d.h&&d.age?d:null}
+const duoName=()=>esc((duoP()||{}).n||"l'autre");
+function duoAt(day,slot){const d=duoP();return !!d&&(d.days||WEEK).includes(+day)&&(d.sl||["dej","din"]).includes(slot)}
+/* On calcule la portion « comme si » le profil était le sien, puis on remet tout en place. */
+function duoPortion(rid,slot){const d=duoP();if(!d||!RECI[rid])return null;const P0=PROF,cw=curWeight,LG=LS.get;
+ PROF={...P0,sex:d.sex,age:d.age,h:d.h,w:d.kg,act:d.act||"mid",freq:d.freq??3,goal:d.goal||"seche",tw:null,supp:{},suppX:[],mealSel:["pdj","dej","din",...((d.sl||[]).includes("snack")?["snack"]:[])],meals:3};
+ curWeight=()=>d.kg;LS.get=(k,v)=>k==="coach-kadj"?0:LG.call(LS,k,v);
+ try{return{...portion(rid,slot),T:targets()}}finally{PROF=P0;curWeight=cw;LS.get=LG}}
+function duoKcal(){const d=duoP();if(!d)return 0;const P0=PROF,cw=curWeight;PROF={...P0,sex:d.sex,age:d.age,h:d.h,w:d.kg,act:d.act||"mid",freq:d.freq??3,goal:d.goal||"seche",tw:null};curWeight=()=>d.kg;
+ try{return targets().kcal}finally{PROF=P0;curWeight=cw}}
+const goalL=g=>({masse:"prise de masse",seche:"sèche",recompo:"recompo",force:"force"})[g]||g;
+function duoCard(){const d=duoP();
+ if(!d)return `<div class="card row"><div class="sp"><b>👯 Tu cuisines pour deux ?</b><div class="small muted">Mêmes plats, deux portions : une en sèche, l'autre en prise de masse. La liste compte les deux.</div></div><button class="chip" id="d2-open">Ajouter</button></div>`;
+ const sl=(d.sl||["dej","din"]).map(k=>D2SL.find(x=>x[0]===k)[1].toLowerCase()).join(", "),nd=(d.days||WEEK).length;
+ return `<div class="card row"><div class="sp"><b>👯 Courses pour toi + ${duoName()}</b><div class="small muted">${duoName()} : ${goalL(d.goal)} · ~${fr(duoKcal())} kcal/jour · ${sl} · ${nd===7?"tous les jours":nd+" jours"}. Ses portions sont dans chaque recette.</div></div><button class="chip" id="d2-open">Modifier</button></div>`}
+function duoSheet(){const d=PROF.duo2||{n:"",sex:"f",age:"",h:"",kg:"",act:"mid",freq:3,goal:"seche",sl:["dej","din"],days:[...WEEK]};
+ const ch=(attr,v,on,l)=>`<button class="chip" data-${attr}="${v}" aria-pressed="${on}">${l}</button>`,num=(id,v,ph)=>`<input class="txt" id="${id}" type="number" inputmode="decimal" placeholder="${ph}" value="${v??""}" style="font-size:17px;padding:12px">`;
+ const el=document.createElement("div");el.id="sheet";el.innerHTML=`<div class="in" role="dialog" aria-label="Cuisiner à deux"><div class="row" style="padding-top:18px;position:sticky;top:0;background:var(--bg2)"><h2 class="sp" style="margin:0">👯 Cuisiner à deux</h2><button class="chip" data-close aria-label="Fermer">✕</button></div>
+ <div class="stack"><p class="small muted" style="margin:0">Tu cuisines, vous mangez la même chose, chacun sa portion selon son objectif. Ses infos restent sur ton téléphone.</p>
+ <label class="lab" for="d2-n">Prénom</label><input class="txt" id="d2-n" maxlength="20" placeholder="Ex. : Romy" value="${esc(d.n||"")}" style="font-size:17px;padding:12px">
+ <div class="lab">Sexe</div><div class="row">${ch("d2sex","f",d.sex==="f","Femme")}${ch("d2sex","h",d.sex!=="f","Homme")}</div>
+ <div class="row"><div class="sp"><label class="lab" for="d2-age">Âge</label>${num("d2-age",d.age,"ans")}</div><div class="sp"><label class="lab" for="d2-h">Taille</label>${num("d2-h",d.h,"cm")}</div><div class="sp"><label class="lab" for="d2-kg">Poids</label>${num("d2-kg",d.kg,"kg")}</div></div>
+ <div class="lab">Son objectif</div><div class="row" style="flex-wrap:wrap">${GOALS.map(g=>ch("d2goal",g.v,d.goal===g.v,g.e+" "+g.l)).join("")}</div>
+ <div class="lab">Activité au quotidien</div><div class="row">${[["low","Assis"],["mid","Un peu"],["high","Actif"]].map(([v,l])=>ch("d2act",v,(d.act||"mid")===v,l)).join("")}</div>
+ <label class="lab" for="d2-freq">Séances de sport par semaine</label>${num("d2-freq",d.freq??3,"0 à 7")}
+ <div class="lab">Repas que vous partagez</div><div class="row" style="flex-wrap:wrap">${D2SL.map(([k,l])=>ch("d2sl",k,(d.sl||[]).includes(k),l)).join("")}</div>
+ <div class="lab">Jours où vous mangez ensemble</div><div class="row" style="flex-wrap:wrap">${WEEK.map(x=>ch("d2day",x,(d.days||[]).includes(x),DN[x])).join("")}</div>
+ <button class="btn" id="d2-save">Enregistrer</button>${PROF.duo2?`<button class="btn ghost" id="d2-off">Ne plus cuisiner à deux</button>`:""}</div></div>`;
+ $("#sheet")?.remove();document.body.appendChild(el)}
+document.addEventListener("click",e=>{const t=e.target.closest("#d2-open,#d2-save,#d2-off,[data-d2sex],[data-d2goal],[data-d2act],[data-d2sl],[data-d2day]");if(!t)return;
+ if(t.id==="d2-open")return duoSheet();
+ if(t.id==="d2-off"){PROF.duo2={...PROF.duo2,on:false};saveCourses();$("#sheet")?.remove();render();return toast("Retour aux courses pour toi seul.")}
+ const S=$("#sheet");if(t.id==="d2-save"){const v=id=>+(S.querySelector(id).value||"").replace(",","."),pk=a=>[...S.querySelectorAll(`[data-${a}][aria-pressed="true"]`)].map(b=>b.dataset[a]);
+  const d={on:true,n:S.querySelector("#d2-n").value.trim()||"Mon binôme",sex:pk("d2sex")[0]||"f",age:v("#d2-age"),h:v("#d2-h"),kg:v("#d2-kg"),goal:pk("d2goal")[0]||"seche",act:pk("d2act")[0]||"mid",freq:Math.min(7,Math.max(0,Math.round(v("#d2-freq")||0))),sl:pk("d2sl"),days:pk("d2day").map(Number)};
+  if(!(d.age>=12&&d.age<=99&&d.h>=120&&d.h<=230&&d.kg>=30&&d.kg<=250))return toast("Indique un âge, une taille (cm) et un poids (kg) valides.");
+  if(!d.sl.length||!d.days.length)return toast("Choisis au moins un repas et un jour partagés.");
+  PROF.duo2=d;saveCourses();S.remove();render();return toast(`Liste et recettes calculées pour toi + ${d.n}.`)}
+ const solo=t.matches("[data-d2sex],[data-d2goal],[data-d2act]");if(solo)t.parentNode.querySelectorAll(".chip").forEach(b=>b.setAttribute("aria-pressed","false"));
+ t.setAttribute("aria-pressed",solo?"true":String(t.getAttribute("aria-pressed")!=="true"))});
+/* Bloc ajouté à la fiche recette : sa portion et le total à cuisiner. */
+function duoRecipe(m,slot,day){if(day==null||day===""||!duoAt(day,slot)||m.own)return "";const q=duoPortion(m.r.id,slot);if(!q)return "";
+ const g=(i,x)=>i==="oeuf"?`${Math.max(1,Math.round(x/60))} œuf(s)`:`${Math.round(x/5)*5} g`;
+ return `<div class="lab">👯 Portion de ${duoName()} (${goalL(PROF.duo2.goal)}) · ${fr(q.k)} kcal · ${fr(q.P)} g protéines</div>
+ <ul class="list">${m.r.i.map(([i,x])=>`<li><span class="sp">${ingName(i)}<br><small class="muted">À cuisiner en tout : ${g(i,x*m.fi(i)+x*q.fi(i))}</small></span><b class="mono">${g(i,x*q.fi(i))}</b></li>`).join("")}</ul>
+ <p class="small muted" style="margin:0">Cuisine le total d'un coup, puis pèse la part de ${duoName()} (viande et féculents surtout) : le reste est pour toi.</p>`}

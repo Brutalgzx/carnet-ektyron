@@ -2,6 +2,10 @@
    À CHAQUE MISE À JOUR visible : ajouter une entrée EN HAUT de NEWS (id unique croissant, date, titre, 1 à 4 phrases simples).
    Un nouvel utilisateur ne voit rien (tout est marqué « vu » à sa première ouverture). */
 const NEWS=[
+ {id:42,d:"30/11",t:"👯 Cuisiner à deux : mêmes plats, deux objectifs",x:[
+  "Tu cuisines aussi pour quelqu'un ? Dans Courses, touche « 👯 Tu cuisines pour deux ? » et indique son âge, sa taille, son poids et son objectif (sèche, masse…).",
+  "Choisis les repas et les jours que vous partagez : la liste de courses compte les deux portions.",
+  "Dans chaque recette, tu vois sa portion à elle ou à lui et le total à cuisiner : tu cuisines tout d'un coup, tu pèses sa part, le reste est pour toi."]},
  {id:41,d:"25/11",t:"👯 Le mode Duo disparaît",x:[
   "Le bouton « Duo » et les séances à deux en alternant les séries ont été retirés.",
   "Pour suivre la progression de tes potes, rien ne change : Profil → Entre potes, avec ton code de groupe."]},
