@@ -7,9 +7,9 @@
      Le niveau 1 (marque distributeur) = « base ». Valeur : [nom, prix au kilo chez Leclerc, rayon si différent, étiquette]. À CONSERVER lors de la mise à jour mensuelle. */
 const PRIX=
 {
- "date": "2026-11-16",
- "sources": ["UFC-Que Choisir, palmarès des drives (mai 2026)", "Relevé drives 20/10/2026 (Leclerc, Intermarché, Super U, Carrefour Market)", "Comparatif hard-discount Lidl / Aldi 2026", "Catalogue Lidl 12–18/11/2026 (promos exclues)"],
- "idx": {"lidl": 0.975, "aldi": 1.02, "leclerc": 1, "inter": 1.04, "superu": 1.045, "carrefour": 1.07, "auchan": 1.11, "casino": 1.15, "franprix": 1.25, "monop": 1.28, "picard": 1.35},
+ "date": "2026-12-01",
+ "sources": ["UFC-Que Choisir, palmarès des drives (novembre 2026, via MoneyVox)", "Radin Malin, comparatif 248 drives (novembre 2026)", "UFC-Que Choisir, enquête hard-discount Lidl / Aldi (février 2025)", "Relevé drives 20/10/2026 (Leclerc, Intermarché, Super U, Carrefour Market)"],
+ "idx": {"lidl": 0.973, "aldi": 1.00, "leclerc": 1, "inter": 1.04, "superu": 1.045, "carrefour": 1.065, "auchan": 1.11, "casino": 1.15, "franprix": 1.25, "monop": 1.28, "picard": 1.35},
  "rayons": {"picard": ["Surgelés"]},
  "base": {
   "riz": 1.05, "pates": 1.10, "semoule": 1.60, "avoine": 1.70, "painc": 3.20, "wrap": 4.80, "painb": 3.90, "pdt": 1.30, "patd": 2.80,
