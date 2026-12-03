@@ -78,12 +78,13 @@ function ownStore(code){const R=$("#own-res");if(!R)return;const S=LS.get("coach
  if(x){ownList([],[x],"");return foodQty(x)}
  const f=(id,l,ph)=>`<label class="stack" style="gap:2px;flex:1;min-width:30%"><small class="muted">${l}</small><input id="${id}" class="srch" inputmode="decimal" placeholder="${ph}"></label>`;
  OWNR=[];R.innerHTML=`<div class="card stack" style="gap:8px"><div class="lab" style="margin:0">🏪 Produit fait en magasin</div>
- <p class="small muted" style="margin:0">Ce code-barres est propre au magasin : il contient seulement le prix ou le poids, pas les ingrédients. Recopie une fois le tableau nutritionnel de l'étiquette — au prochain scan de ce produit, l'app le reconnaîtra toute seule.</p>
- <label class="btn ghost" style="text-align:center">📸 Prendre l'étiquette en photo<input type="file" id="st-photo" accept="image/*" capture="environment" hidden></label>
+ <p class="small muted" style="margin:0">Ce code-barres ne contient que le prix : prends en photo le tableau nutritionnel de l'étiquette, l'app lit les calories, protéines, glucides et lipides toute seule et ajoute le produit.</p>
+ <label class="btn" style="text-align:center">📸 Photographier l'étiquette<input type="file" id="st-photo" accept="image/*" capture="environment" hidden></label>
  <p id="st-msg" class="small muted" style="margin:0" hidden></p>
+ <details id="st-man"><summary class="small muted">Saisir à la main</summary><div class="stack" style="gap:8px;margin-top:8px">
  <input id="st-n" class="srch" placeholder="Nom (ex. Pâtes chèvre copa)" maxlength="60">
  <div class="row" style="gap:6px;flex-wrap:wrap">${f("st-k","kcal / 100 g","ex. 210")}${f("st-p","Protéines / 100 g","g")}${f("st-c","Glucides / 100 g","g")}${f("st-f","Lipides / 100 g","g")}${f("st-g","Poids de la barquette","g")}</div>
- <button class="btn" id="st-ok">Enregistrer ce produit</button>
+ <button class="btn" id="st-ok">Ajouter ce produit</button></div></details>
  <p class="small muted" style="margin:0">Pas de valeurs nutritionnelles sur l'étiquette ? <button class="lnk" id="st-maison">Compose-le avec ses ingrédients</button> (pâtes, chèvre, copa…), puis coche ⭐ « Mes plats ».</p></div>`}
 /* Photo de l'étiquette → lecture du texte SUR LE TÉLÉPHONE (Tesseract.js, gratuit, chargé au premier usage depuis jsDelivr, ~4 Mo dont le français)
    puis repérage des lignes Énergie / Matières grasses / Glucides / Protéines / Poids net. Les cases sont préremplies, à vérifier. */
@@ -107,14 +108,16 @@ document.addEventListener("change",async e=>{if(e.target.id!=="st-photo"||!e.tar
   const W=await tessLoad(),{data}=await W.recognize(c),o=labelParse(data.text||"");
   const set=(id,v)=>{const i=$("#"+id);if(i&&v!=null)i.value=String(v).replace(".",",")};set("st-k",o.k);set("st-p",o.P);set("st-c",o.C);set("st-f",o.F);set("st-g",o.g);
   const miss=[["k","kcal"],["P","protéines"],["C","glucides"],["F","lipides"],["g","poids"]].filter(([k])=>o[k]==null).map(x=>x[1]);
-  say(miss.length===5?"Rien lu : reprends la photo plus près, bien à plat et éclairée, en cadrant le tableau nutritionnel.":miss.length?"✅ Lu. Pas trouvé : "+miss.join(", ")+" — complète à la main, et vérifie le reste.":"✅ Étiquette lue : vérifie les valeurs puis enregistre.")}
+  if(o.k!=null&&miss.length<=1&&!miss.includes("protéines")){say("✅ Étiquette lue.");$("#st-ok").click();return}
+  const d=$("#st-man");if(d&&miss.length<5)d.open=true;
+  say(miss.length===5?"Rien lu : reprends la photo plus près, bien à plat et éclairée, en cadrant juste le tableau nutritionnel.":"Lu en partie, il manque : "+miss.join(", ")+". Reprends la photo plus près, ou complète la case puis « Ajouter ce produit ».")}
  catch(err){say("Lecture impossible : "+err.message+". Remplis les cases à la main.")}finally{e.target.value=""}});
 document.addEventListener("click",e=>{const t=e.target.closest("button");if(!t||!PROF)return;const D=t.dataset;
  if(D.own!==undefined&&D.day!==undefined){ownStart(D.own,D.day);return}
  if(OWN&&t.id==="st-ok"){const v=id=>parseFloat(($("#"+id)?.value||"").replace(",",".")),code=$("#own-q").value.trim(),n=($("#st-n").value.trim()||"Produit du magasin").slice(0,60),k=v("st-k"),g=v("st-g");
   if(!(k>=0))return toast("Indique au moins les kcal pour 100 g (sur l'étiquette).");
   const x={id:"mag:"+storeKey(code),n,b:"fait en magasin",e:"🏪",k,P:v("st-p")||0,C:v("st-c")||0,F:v("st-f")||0,pg:g>0&&g<3000?g:100,pu:g>0&&g<3000?"barquette":"× 100 g"},S=LS.get("coach-storecodes",{});
-  S[storeKey(code)]=x;LS.set("coach-storecodes",S);toast("Produit mémorisé : il sera reconnu au prochain scan.");foodQty(x);return}
+  S[storeKey(code)]=x;LS.set("coach-storecodes",S);toast(`${n} : ${fr(k)} kcal pour 100 g.`);foodQty(x);return}
  if(OWN&&t.id==="st-maison"){OWN.n=$("#st-n")?.value.trim()||OWN.n;OWN.t="m";ownSheet();return}
  if(D.addplat!==undefined){const d=D.addplat||String(new Date().getDay());ownStart(ownGuess(),d,true);OWN.items=[];OWN.n="";OWN.had=false;ownSheet();return}
  if(!OWN)return;
