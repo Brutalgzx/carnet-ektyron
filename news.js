@@ -2,6 +2,9 @@
    À CHAQUE MISE À JOUR visible : ajouter une entrée EN HAUT de NEWS (id unique croissant, date, titre, 1 à 4 phrases simples).
    Un nouvel utilisateur ne voit rien (tout est marqué « vu » à sa première ouverture). */
 const NEWS=[
+ {id:44,d:"03/12",t:"📸 L'étiquette en photo",x:[
+  "Produit fait en magasin pas reconnu ? Touche « 📸 Prendre l'étiquette en photo » : les calories, protéines, glucides, lipides et le poids se remplissent tout seuls.",
+  "Vérifie les valeurs, enregistre : le produit sera reconnu au prochain scan."]},
  {id:43,d:"03/12",t:"🏪 Les produits faits en magasin se scannent",x:[
   "Plat du traiteur, fromage à la coupe… : leur code-barres est propre au magasin (Match, Carrefour…) et ne contient que le prix ou le poids, pas les ingrédients.",
   "Au scan, l'app le repère : recopie une fois le tableau nutritionnel de l'étiquette (ou compose le plat avec ses ingrédients).",

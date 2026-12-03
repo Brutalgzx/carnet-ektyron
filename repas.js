@@ -79,10 +79,23 @@ function ownStore(code){const R=$("#own-res");if(!R)return;const S=LS.get("coach
  const f=(id,l,ph)=>`<label class="stack" style="gap:2px;flex:1;min-width:30%"><small class="muted">${l}</small><input id="${id}" class="srch" inputmode="decimal" placeholder="${ph}"></label>`;
  OWNR=[];R.innerHTML=`<div class="card stack" style="gap:8px"><div class="lab" style="margin:0">🏪 Produit fait en magasin</div>
  <p class="small muted" style="margin:0">Ce code-barres est propre au magasin : il contient seulement le prix ou le poids, pas les ingrédients. Recopie une fois le tableau nutritionnel de l'étiquette — au prochain scan de ce produit, l'app le reconnaîtra toute seule.</p>
+ <label class="btn ghost" style="text-align:center">📸 Prendre l'étiquette en photo<input type="file" id="st-photo" accept="image/*" capture="environment" hidden></label>
+ <p id="st-msg" class="small muted" style="margin:0" hidden></p>
  <input id="st-n" class="srch" placeholder="Nom (ex. Pâtes chèvre copa)" maxlength="60">
  <div class="row" style="gap:6px;flex-wrap:wrap">${f("st-k","kcal / 100 g","ex. 210")}${f("st-p","Protéines / 100 g","g")}${f("st-c","Glucides / 100 g","g")}${f("st-f","Lipides / 100 g","g")}${f("st-g","Poids de la barquette","g")}</div>
  <button class="btn" id="st-ok">Enregistrer ce produit</button>
  <p class="small muted" style="margin:0">Pas de valeurs nutritionnelles sur l'étiquette ? <button class="lnk" id="st-maison">Compose-le avec ses ingrédients</button> (pâtes, chèvre, copa…), puis coche ⭐ « Mes plats ».</p></div>`}
+/* Photo de l'étiquette → le serveur (route /label, Claude vision) renvoie kcal, P, C, F pour 100 g et le poids ; les cases sont préremplies, à vérifier. */
+document.addEventListener("change",async e=>{if(e.target.id!=="st-photo"||!e.target.files[0])return;const S=syncCfg(),m=$("#st-msg"),say=t=>{if(m){m.hidden=false;m.textContent=t}};
+ if(!S.code)return say("La lecture photo passe par ton compte : connecte-toi dans Profil → Sauvegarde, ou remplis les cases à la main.");
+ say("📸 Lecture de l'étiquette…");
+ try{const bm=await createImageBitmap(e.target.files[0]),z=Math.min(1,1600/Math.max(bm.width,bm.height)),c=document.createElement("canvas");c.width=Math.round(bm.width*z);c.height=Math.round(bm.height*z);c.getContext("2d").drawImage(bm,0,0,c.width,c.height);
+  const img=c.toDataURL("image/jpeg",.85).split(",")[1],r=await fetch(S.url.replace(/\/+$/,"")+"/label",{method:"POST",headers:{"Content-Type":"application/json","X-Code":S.code},body:JSON.stringify({img,mt:"image/jpeg"})}),o=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(o.error||"le serveur répond "+r.status);
+  const set=(id,v)=>{const i=$("#"+id);if(i&&v!=null)i.value=String(v).replace(".",",")};set("st-n",o.n);set("st-k",o.k);set("st-p",o.P);set("st-c",o.C);set("st-f",o.F);set("st-g",o.g);
+  const miss=[["k","kcal"],["P","protéines"],["C","glucides"],["F","lipides"],["g","poids"]].filter(([k])=>o[k]==null).map(x=>x[1]);
+  say(miss.length?"✅ Lu. Pas trouvé : "+miss.join(", ")+" — complète à la main.":"✅ Étiquette lue : vérifie les valeurs puis enregistre.")}
+ catch(err){say("Lecture impossible : "+err.message+". Remplis les cases à la main.")}finally{e.target.value=""}});
 document.addEventListener("click",e=>{const t=e.target.closest("button");if(!t||!PROF)return;const D=t.dataset;
  if(D.own!==undefined&&D.day!==undefined){ownStart(D.own,D.day);return}
  if(OWN&&t.id==="st-ok"){const v=id=>parseFloat(($("#"+id)?.value||"").replace(",",".")),code=$("#own-q").value.trim(),n=($("#st-n").value.trim()||"Produit du magasin").slice(0,60),k=v("st-k"),g=v("st-g");
