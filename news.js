@@ -2,6 +2,10 @@
    À CHAQUE MISE À JOUR visible : ajouter une entrée EN HAUT de NEWS (id unique croissant, date, titre, 1 à 4 phrases simples).
    Un nouvel utilisateur ne voit rien (tout est marqué « vu » à sa première ouverture). */
 const NEWS=[
+ {id:43,d:"03/12",t:"🏪 Les produits faits en magasin se scannent",x:[
+  "Plat du traiteur, fromage à la coupe… : leur code-barres est propre au magasin (Match, Carrefour…) et ne contient que le prix ou le poids, pas les ingrédients.",
+  "Au scan, l'app le repère : recopie une fois le tableau nutritionnel de l'étiquette (ou compose le plat avec ses ingrédients).",
+  "Au prochain scan du même produit, il est reconnu tout seul, même si le prix change."]},
  {id:42,d:"30/11",t:"👯 Cuisiner à deux : mêmes plats, deux objectifs",x:[
   "Tu cuisines aussi pour quelqu'un ? Dans Courses, touche « 👯 Tu cuisines pour deux ? » et indique son âge, sa taille, son poids et son objectif (sèche, masse…).",
   "Choisis les repas et les jours que vous partagez : la liste de courses compte les deux portions.",

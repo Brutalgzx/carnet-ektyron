@@ -60,14 +60,34 @@ function ownOff(q,scan){const st=OWN.st,F="code,stores_tags,product_name_fr,prod
   return{id:"off:"+p.code,n:(p.product_name_fr||p.product_name||"").trim().slice(0,70),b:(Array.isArray(p.brands)?p.brands.join(","):p.brands||"").split(",")[0].trim(),s:(Array.isArray(p.stores)?p.stores.join(","):p.stores||"").split(",").slice(0,2).map(x=>x.trim()).filter(Boolean).join(", "),
    e:"🛒",img:p.image_small_url||"",k,P:+n.proteins_100g||0,C:+n.carbohydrates_100g||0,F:+n.fat_100g||0,pg:sq>0&&sq<2000?sq:100,pu:sq>0&&sq<2000?"portion":"× 100 g"}},
  show=L=>{if(fold($("#own-q")?.value.trim())!==fold(q))return;const R=L.map(conv).filter(x=>x&&x.n);if(scan){ownList([],R,R.length?"":"Produit inconnu de la base : cherche-le par son nom.");if(R.length===1)foodQty(OWNR[0]);return}ownList(ownLocal(q),R,R.length?"":"Rien trouvé dans les magasins pour ça : essaie un autre mot, une marque, ou une autre enseigne.")};
+ if(/^2\d{7}(\d{5})?$/.test(q))return ownStore(q);
  if(/^\d{8,14}$/.test(q))return get(`https://world.openfoodfacts.org/api/v2/product/${q}.json?fields=${F}`).then(j=>show(j.product?[{...j.product,code:q}]:[])).catch(()=>show([]));
  const e=encodeURIComponent(q);
  get(`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${e}&search_simple=1&action=process&json=1&page_size=24&sort_by=unique_scans_n&tagtype_0=countries&tag_contains_0=contains&tag_0=france${st?`&tagtype_1=stores&tag_contains_1=contains&tag_1=${encodeURIComponent(st)}`:""}&fields=${F}`)
   /* Secours : moteur de recherche récent (sans filtre de pays) ; l'enseigne est alors filtrée ici. */
   .catch(()=>get(`https://search.openfoodfacts.org/search?q=${e}&langs=fr&page_size=40&fields=${F}`).then(j=>({products:(j.hits||[]).filter(p=>!st||fold(String(p.stores||"")+" "+(p.stores_tags||[]).join(" ")).replace(/[^a-z]/g,"").includes(st.replace(/[^a-z]/g,"").replace(/^e/,"")))})))
   .then(j=>show(j.products||j.hits||[])).catch(()=>{if(fold($("#own-q")?.value.trim())===fold(q))ownList(ownLocal(q),[],"Pas de connexion : les magasins ne répondent pas. Le rayon traiteur ci-dessus marche hors ligne.")})}
+/* Codes « magasin » (EAN commençant par 2 : traiteur, boucherie, fromagerie à la coupe de Match, Carrefour…) : ils ne contiennent
+   que le n° d'article du magasin + le prix ou le poids — aucun ingrédient, et aucune base publique ne les connaît.
+   On recopie donc une fois l'étiquette (valeurs pour 100 g + poids), mémorisée par n° d'article (« coach-storecodes ») :
+   au prochain scan du même produit, il est retrouvé directement, quel que soit le prix imprimé. */
+const storeKey=c=>c.length===13?c.slice(0,7):c.slice(0,5);
+function ownStore(code){const R=$("#own-res");if(!R)return;const S=LS.get("coach-storecodes",{}),x=S[storeKey(code)];
+ if(x){ownList([],[x],"");return foodQty(x)}
+ const f=(id,l,ph)=>`<label class="stack" style="gap:2px;flex:1;min-width:30%"><small class="muted">${l}</small><input id="${id}" class="srch" inputmode="decimal" placeholder="${ph}"></label>`;
+ OWNR=[];R.innerHTML=`<div class="card stack" style="gap:8px"><div class="lab" style="margin:0">🏪 Produit fait en magasin</div>
+ <p class="small muted" style="margin:0">Ce code-barres est propre au magasin : il contient seulement le prix ou le poids, pas les ingrédients. Recopie une fois le tableau nutritionnel de l'étiquette — au prochain scan de ce produit, l'app le reconnaîtra toute seule.</p>
+ <input id="st-n" class="srch" placeholder="Nom (ex. Pâtes chèvre copa)" maxlength="60">
+ <div class="row" style="gap:6px;flex-wrap:wrap">${f("st-k","kcal / 100 g","ex. 210")}${f("st-p","Protéines / 100 g","g")}${f("st-c","Glucides / 100 g","g")}${f("st-f","Lipides / 100 g","g")}${f("st-g","Poids de la barquette","g")}</div>
+ <button class="btn" id="st-ok">Enregistrer ce produit</button>
+ <p class="small muted" style="margin:0">Pas de valeurs nutritionnelles sur l'étiquette ? <button class="lnk" id="st-maison">Compose-le avec ses ingrédients</button> (pâtes, chèvre, copa…), puis coche ⭐ « Mes plats ».</p></div>`}
 document.addEventListener("click",e=>{const t=e.target.closest("button");if(!t||!PROF)return;const D=t.dataset;
  if(D.own!==undefined&&D.day!==undefined){ownStart(D.own,D.day);return}
+ if(OWN&&t.id==="st-ok"){const v=id=>parseFloat(($("#"+id)?.value||"").replace(",",".")),code=$("#own-q").value.trim(),n=($("#st-n").value.trim()||"Produit du magasin").slice(0,60),k=v("st-k"),g=v("st-g");
+  if(!(k>=0))return toast("Indique au moins les kcal pour 100 g (sur l'étiquette).");
+  const x={id:"mag:"+storeKey(code),n,b:"fait en magasin",e:"🏪",k,P:v("st-p")||0,C:v("st-c")||0,F:v("st-f")||0,pg:g>0&&g<3000?g:100,pu:g>0&&g<3000?"barquette":"× 100 g"},S=LS.get("coach-storecodes",{});
+  S[storeKey(code)]=x;LS.set("coach-storecodes",S);toast("Produit mémorisé : il sera reconnu au prochain scan.");foodQty(x);return}
+ if(OWN&&t.id==="st-maison"){OWN.n=$("#st-n")?.value.trim()||OWN.n;OWN.t="m";ownSheet();return}
  if(D.addplat!==undefined){const d=D.addplat||String(new Date().getDay());ownStart(ownGuess(),d,true);OWN.items=[];OWN.n="";OWN.had=false;ownSheet();return}
  if(!OWN)return;
  if(D.ownscan!==undefined){ownScan();return}
