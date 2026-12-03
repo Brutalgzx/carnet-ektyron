@@ -60,7 +60,7 @@ function ownOff(q,scan){const st=OWN.st,F="code,stores_tags,product_name_fr,prod
   return{id:"off:"+p.code,n:(p.product_name_fr||p.product_name||"").trim().slice(0,70),b:(Array.isArray(p.brands)?p.brands.join(","):p.brands||"").split(",")[0].trim(),s:(Array.isArray(p.stores)?p.stores.join(","):p.stores||"").split(",").slice(0,2).map(x=>x.trim()).filter(Boolean).join(", "),
    e:"🛒",img:p.image_small_url||"",k,P:+n.proteins_100g||0,C:+n.carbohydrates_100g||0,F:+n.fat_100g||0,pg:sq>0&&sq<2000?sq:100,pu:sq>0&&sq<2000?"portion":"× 100 g"}},
  show=L=>{if(fold($("#own-q")?.value.trim())!==fold(q))return;const R=L.map(conv).filter(x=>x&&x.n);if(scan){ownList([],R,R.length?"":"Produit inconnu de la base : cherche-le par son nom.");if(R.length===1)foodQty(OWNR[0]);return}ownList(ownLocal(q),R,R.length?"":"Rien trouvé dans les magasins pour ça : essaie un autre mot, une marque, ou une autre enseigne.")};
- if(/^2\d{7}(\d{5})?$/.test(q))return ownStore(q);
+ if(isStoreCode(q))return ownStore(q);
  if(/^\d{8,14}$/.test(q))return get(`https://world.openfoodfacts.org/api/v2/product/${q}.json?fields=${F}`).then(j=>show(j.product?[{...j.product,code:q}]:[])).catch(()=>show([]));
  const e=encodeURIComponent(q);
  get(`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${e}&search_simple=1&action=process&json=1&page_size=24&sort_by=unique_scans_n&tagtype_0=countries&tag_contains_0=contains&tag_0=france${st?`&tagtype_1=stores&tag_contains_1=contains&tag_1=${encodeURIComponent(st)}`:""}&fields=${F}`)
@@ -71,7 +71,9 @@ function ownOff(q,scan){const st=OWN.st,F="code,stores_tags,product_name_fr,prod
    que le n° d'article du magasin + le prix ou le poids — aucun ingrédient, et aucune base publique ne les connaît.
    On recopie donc une fois l'étiquette (valeurs pour 100 g + poids), mémorisée par n° d'article (« coach-storecodes ») :
    au prochain scan du même produit, il est retrouvé directement, quel que soit le prix imprimé. */
-const storeKey=c=>c.length===13?c.slice(0,7):c.slice(0,5);
+/* Plages réservées aux magasins : EAN-13 en 2… ou 02… (UPC-A 12 chiffres en 2…, lu sans le 0 de tête), EAN-8 en 2…. */
+const storeNorm=c=>c.length===12?"0"+c:c,isStoreCode=c=>/^(02\d{11}|2\d{12}|2\d{7})$/.test(storeNorm(c));
+const storeKey=c=>{c=storeNorm(c);return c.length===13?c.slice(0,7):c.slice(0,5)};
 function ownStore(code){const R=$("#own-res");if(!R)return;const S=LS.get("coach-storecodes",{}),x=S[storeKey(code)];
  if(x){ownList([],[x],"");return foodQty(x)}
  const f=(id,l,ph)=>`<label class="stack" style="gap:2px;flex:1;min-width:30%"><small class="muted">${l}</small><input id="${id}" class="srch" inputmode="decimal" placeholder="${ph}"></label>`;
