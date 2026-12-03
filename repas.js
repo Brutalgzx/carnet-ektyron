@@ -85,16 +85,29 @@ function ownStore(code){const R=$("#own-res");if(!R)return;const S=LS.get("coach
  <div class="row" style="gap:6px;flex-wrap:wrap">${f("st-k","kcal / 100 g","ex. 210")}${f("st-p","Protéines / 100 g","g")}${f("st-c","Glucides / 100 g","g")}${f("st-f","Lipides / 100 g","g")}${f("st-g","Poids de la barquette","g")}</div>
  <button class="btn" id="st-ok">Enregistrer ce produit</button>
  <p class="small muted" style="margin:0">Pas de valeurs nutritionnelles sur l'étiquette ? <button class="lnk" id="st-maison">Compose-le avec ses ingrédients</button> (pâtes, chèvre, copa…), puis coche ⭐ « Mes plats ».</p></div>`}
-/* Photo de l'étiquette → le serveur (route /label, Claude vision) renvoie kcal, P, C, F pour 100 g et le poids ; les cases sont préremplies, à vérifier. */
-document.addEventListener("change",async e=>{if(e.target.id!=="st-photo"||!e.target.files[0])return;const S=syncCfg(),m=$("#st-msg"),say=t=>{if(m){m.hidden=false;m.textContent=t}};
- if(!S.code)return say("La lecture photo passe par ton compte : connecte-toi dans Profil → Sauvegarde, ou remplis les cases à la main.");
- say("📸 Lecture de l'étiquette…");
- try{const bm=await createImageBitmap(e.target.files[0]),z=Math.min(1,1600/Math.max(bm.width,bm.height)),c=document.createElement("canvas");c.width=Math.round(bm.width*z);c.height=Math.round(bm.height*z);c.getContext("2d").drawImage(bm,0,0,c.width,c.height);
-  const img=c.toDataURL("image/jpeg",.85).split(",")[1],r=await fetch(S.url.replace(/\/+$/,"")+"/label",{method:"POST",headers:{"Content-Type":"application/json","X-Code":S.code},body:JSON.stringify({img,mt:"image/jpeg"})}),o=await r.json().catch(()=>({}));
-  if(!r.ok)throw new Error(o.error||"le serveur répond "+r.status);
-  const set=(id,v)=>{const i=$("#"+id);if(i&&v!=null)i.value=String(v).replace(".",",")};set("st-n",o.n);set("st-k",o.k);set("st-p",o.P);set("st-c",o.C);set("st-f",o.F);set("st-g",o.g);
+/* Photo de l'étiquette → lecture du texte SUR LE TÉLÉPHONE (Tesseract.js, gratuit, chargé au premier usage depuis jsDelivr, ~4 Mo dont le français)
+   puis repérage des lignes Énergie / Matières grasses / Glucides / Protéines / Poids net. Les cases sont préremplies, à vérifier. */
+function labelParse(raw){const L=String(raw).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/(\d)[oO](?=\d|\s*[,.]|\s*k?g)/g,"$10").split(/\n+/),
+ num=x=>parseFloat(String(x).replace(",",".")),ok=(v,max)=>v>=0&&v<=max?Math.round(v*10)/10:null,N="(\\d+(?:[.,]\\d+)?)",o={k:null,P:null,C:null,F:null,g:null};
+ const line=(re,skip)=>L.find(l=>re.test(l)&&!(skip&&skip.test(l))),first=(l,re)=>{const m=l&&l.match(re);return m?num(m[1]):null};
+ const all=L.join(" "),kc=all.match(new RegExp(N+"\\s*k\\s*ca[l1i]"));if(kc)o.k=ok(num(kc[1]),900);
+ if(o.k==null){const kk=all.match(new RegExp("kj\\s*/\\s*kcal\\)?\\s*:?\\s*"+N+"\\s*/\\s*"+N));if(kk)o.k=ok(num(kk[2]),900)}
+ if(o.k==null){const kj=all.match(new RegExp(N+"\\s*k\\s*j"));if(kj)o.k=ok(Math.round(num(kj[1])/4.184),900)}
+ const g=new RegExp(N+"\\s*g\\b"),gr=(re)=>{const l=line(re,/dont|sature|sucre/);if(!l)return null;const m=l.match(re),t=l.slice(m.index+m[0].length);return first(t,g)??first(t,new RegExp(N))};
+ o.F=ok(gr(/matieres grasses|lipides|graisses/),100);o.C=ok(gr(/glucides/),100);o.P=ok(gr(/proteines|protein/),100);
+ const pn=all.match(new RegExp("(?:poids|pds)\\s*net[^0-9]{0,12}"+N+"\\s*(kg|g)"))||all.match(new RegExp("\\bnet\\s*:?\\s*"+N+"\\s*(kg|g)\\b"));
+ if(pn){const v=num(pn[1])*(pn[2]==="kg"?1000:1);o.g=ok(Math.round(v),5000)}
+ return o}
+let TESS=null;
+const tessLoad=()=>TESS||(TESS=new Promise((ok,ko)=>{if(window.Tesseract)return ok();const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";sc.onload=ok;sc.onerror=()=>{TESS=null;ko(new Error("pas de connexion pour charger le lecteur"))};document.head.appendChild(sc)}).then(()=>Tesseract.createWorker("fra")));
+document.addEventListener("change",async e=>{if(e.target.id!=="st-photo"||!e.target.files[0])return;const m=$("#st-msg"),say=t=>{if(m){m.hidden=false;m.textContent=t}};
+ say("📸 Lecture de l'étiquette… (la première fois, le lecteur se télécharge : quelques secondes)");
+ try{const bm=await createImageBitmap(e.target.files[0]),z=Math.min(2,2200/Math.max(bm.width,bm.height)),c=document.createElement("canvas");c.width=Math.round(bm.width*z);c.height=Math.round(bm.height*z);
+  const x=c.getContext("2d");x.filter="grayscale(1) contrast(1.4)";x.drawImage(bm,0,0,c.width,c.height);
+  const W=await tessLoad(),{data}=await W.recognize(c),o=labelParse(data.text||"");
+  const set=(id,v)=>{const i=$("#"+id);if(i&&v!=null)i.value=String(v).replace(".",",")};set("st-k",o.k);set("st-p",o.P);set("st-c",o.C);set("st-f",o.F);set("st-g",o.g);
   const miss=[["k","kcal"],["P","protéines"],["C","glucides"],["F","lipides"],["g","poids"]].filter(([k])=>o[k]==null).map(x=>x[1]);
-  say(miss.length?"✅ Lu. Pas trouvé : "+miss.join(", ")+" — complète à la main.":"✅ Étiquette lue : vérifie les valeurs puis enregistre.")}
+  say(miss.length===5?"Rien lu : reprends la photo plus près, bien à plat et éclairée, en cadrant le tableau nutritionnel.":miss.length?"✅ Lu. Pas trouvé : "+miss.join(", ")+" — complète à la main, et vérifie le reste.":"✅ Étiquette lue : vérifie les valeurs puis enregistre.")}
  catch(err){say("Lecture impossible : "+err.message+". Remplis les cases à la main.")}finally{e.target.value=""}});
 document.addEventListener("click",e=>{const t=e.target.closest("button");if(!t||!PROF)return;const D=t.dataset;
  if(D.own!==undefined&&D.day!==undefined){ownStart(D.own,D.day);return}

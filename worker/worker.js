@@ -18,7 +18,6 @@ export default{
    if(p.startsWith("/duo/")){if(!env.DUO)return json({error:"salle duo non activée sur le serveur"},500);return env.DUO.get(env.DUO.idFromName("hub")).fetch(req)}
    if(!env.EK)return json({error:"espace KV « EK » non lié au Worker"},500);
    const id=await idOf(req.headers.get("X-Code"));if(!id)return json({error:"code manquant ou trop court"},401);
-   if(p==="/label"&&req.method==="POST")return label(req,env,id);
    if(p==="/backup"){
     if(req.method==="GET"){const v=await env.EK.get("b:"+id);return v?new Response(v,{headers:{...CORS,"Content-Type":"application/json"}}):json({error:"aucune sauvegarde"},404)}
     if(req.method==="PUT"){const t=await req.text();if(t.length>20e6)return json({error:"trop gros"},413);JSON.parse(t);await env.EK.put("b:"+id,t);return json({ok:true,t:Date.now()})}}
@@ -152,16 +151,3 @@ export class DuoHub{
    R.v++;await this.save();return this.out(R,dev)}
   return json({error:"introuvable"},404)}}
 
-/* Lecture d'étiquette (produit fait en magasin) : photo → valeurs nutritionnelles pour 100 g + poids, par Claude (vision).
-   Secret à ajouter : ANTHROPIC_API_KEY. Limite : 40 photos par jour et par compte. */
-async function label(req,env,id){if(!env.ANTHROPIC_API_KEY)return json({error:"lecture photo non activée : clé ANTHROPIC_API_KEY absente du serveur"},501);
- const day=new Date().toISOString().slice(0,10),qk="q:"+id+":"+day,n=+(await env.EK.get(qk)||0);if(n>=40)return json({error:"limite de 40 photos par jour atteinte"},429);
- const b=await req.json().catch(()=>({})),img=String(b.img||"");if(img.length<100||img.length>7e6)return json({error:"photo manquante ou trop lourde"},400);
- await env.EK.put(qk,String(n+1),{expirationTtl:172800});
- const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"x-api-key":env.ANTHROPIC_API_KEY,"anthropic-version":"2023-06-01","content-type":"application/json"},
-  body:JSON.stringify({model:"claude-haiku-5-5",max_tokens:300,messages:[{role:"user",content:[{type:"image",source:{type:"base64",media_type:b.mt==="image/png"?"image/png":"image/jpeg",data:img}},
-   {type:"text",text:"Étiquette d'un produit alimentaire (souvent fait en magasin). Lis le tableau nutritionnel et le poids. Réponds UNIQUEMENT par un objet JSON : {\"n\":nom court du produit en français,\"k\":kcal pour 100 g,\"P\":protéines g/100 g,\"C\":glucides g/100 g,\"F\":lipides g/100 g,\"g\":poids net en grammes}. Si les valeurs sont données par portion, convertis-les pour 100 g. Mets null pour ce qui est illisible ou absent ; n'invente rien."}]}]})});
- if(!r.ok)return json({error:"le service de lecture répond "+r.status},502);
- const t=((await r.json()).content||[]).map(c=>c.text||"").join(""),m=t.match(/\{[\s\S]*\}/);let o;try{o=JSON.parse(m?m[0]:"")}catch(e){return json({error:"étiquette illisible, réessaie plus près et bien à plat"},422)}
- const num=v=>{const x=parseFloat(String(v??"").replace(",","."));return isFinite(x)&&x>=0?Math.round(x*10)/10:null};
- return json({n:typeof o.n==="string"?o.n.slice(0,60):null,k:num(o.k),P:num(o.P),C:num(o.C),F:num(o.F),g:num(o.g)})}
