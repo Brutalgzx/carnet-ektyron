@@ -75,7 +75,7 @@ function ownOff(q,scan){const st=OWN.st,F="code,stores_tags,product_name_fr,prod
 const storeNorm=c=>c.length===12?"0"+c:c,isStoreCode=c=>/^(02\d{11}|2\d{12}|2\d{7})$/.test(storeNorm(c));
 const storeKey=c=>{c=storeNorm(c);return c.length===13?c.slice(0,7):c.slice(0,5)};
 function ownStore(code){const R=$("#own-res");if(!R)return;const S=LS.get("coach-storecodes",{}),x=S[storeKey(code)];
- if(x){ownList([],[x],"");return foodQty(x)}
+ if(x&&!(x.k>40&&!(x.P+x.C+x.F))){ownList([],[x],"");return foodQty(x)}
  const f=(id,l,ph)=>`<label class="stack" style="gap:2px;flex:1;min-width:30%"><small class="muted">${l}</small><input id="${id}" class="srch" inputmode="decimal" placeholder="${ph}"></label>`;
  OWNR=[];R.innerHTML=`<div class="card stack" style="gap:8px"><div class="lab" style="margin:0">🏪 Produit fait en magasin</div>
  <p class="small muted" style="margin:0">Ce code-barres ne contient que le prix : prends en photo le tableau nutritionnel de l'étiquette, l'app lit les calories, protéines, glucides et lipides toute seule et ajoute le produit.</p>
@@ -88,17 +88,24 @@ function ownStore(code){const R=$("#own-res");if(!R)return;const S=LS.get("coach
  <p class="small muted" style="margin:0">Pas de valeurs nutritionnelles sur l'étiquette ? <button class="lnk" id="st-maison">Compose-le avec ses ingrédients</button> (pâtes, chèvre, copa…), puis coche ⭐ « Mes plats ».</p></div>`}
 /* Photo de l'étiquette → lecture du texte SUR LE TÉLÉPHONE (Tesseract.js, gratuit, chargé au premier usage depuis jsDelivr, ~4 Mo dont le français)
    puis repérage des lignes Énergie / Matières grasses / Glucides / Protéines / Poids net. Les cases sont préremplies, à vérifier. */
-function labelParse(raw){const L=String(raw).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/(\d)[oO](?=\d|\s*[,.]|\s*k?g)/g,"$10").split(/\n+/),
- num=x=>parseFloat(String(x).replace(",",".")),ok=(v,max)=>v>=0&&v<=max?Math.round(v*10)/10:null,N="(\\d+(?:[.,]\\d+)?)",o={k:null,P:null,C:null,F:null,g:null};
- const line=(re,skip)=>L.find(l=>re.test(l)&&!(skip&&skip.test(l))),first=(l,re)=>{const m=l&&l.match(re);return m?num(m[1]):null};
- const all=L.join(" "),kc=all.match(new RegExp(N+"\\s*k\\s*ca[l1i]"));if(kc)o.k=ok(num(kc[1]),900);
+function labelParse(raw){const L=String(raw).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/(\d)[oO](?=\d|\s*[,.]|\s*k?g)/g,"$10").split(/\n+/).map(l=>l.trim()).filter(Boolean),
+ num=x=>parseFloat(String(x).replace(",",".")),ok=(v,max)=>v!=null&&isFinite(v)&&v>=0&&v<=max?Math.round(v*10)/10:null,N="(\\d+(?:[.,]\\d+)?)",o={k:null,P:null,C:null,F:null,g:null};
+ const first=(l,re)=>{const m=l&&l.match(re);return m?num(m[1]):null},all=L.join(" "),G=new RegExp(N+"\\s*g\\b"),NB=new RegExp(N);
+ const kc=all.match(new RegExp(N+"\\s*k\\s*ca[l1i]"));if(kc)o.k=ok(num(kc[1]),900);
  if(o.k==null){const kk=all.match(new RegExp("kj\\s*/\\s*kcal\\)?\\s*:?\\s*"+N+"\\s*/\\s*"+N));if(kk)o.k=ok(num(kk[2]),900)}
  if(o.k==null){const kj=all.match(new RegExp(N+"\\s*k\\s*j"));if(kj)o.k=ok(Math.round(num(kj[1])/4.184),900)}
- const g=new RegExp(N+"\\s*g\\b"),gr=(re)=>{const l=line(re,/dont|sature|sucre/);if(!l)return null;const m=l.match(re),t=l.slice(m.index+m[0].length);return first(t,g)??first(t,new RegExp(N))};
- o.F=ok(gr(/matieres grasses|lipides|graisses/),100);o.C=ok(gr(/glucides/),100);o.P=ok(gr(/proteines|protein/),100);
+ /* Mots-clés tolérants aux fautes de lecture ; « dont saturés / dont sucres » ignorés. */
+ const KW={F:/mat[il1|]?[e3]res?\s*gras|lipid|gra[il1]ss/,C:/gluc[il1|]?d|glucid/,P:/prot[eo3][il1|]?n|prote[il1]/},SK=/dont|satur|sucr/,ANY=/mat[il1|]?[e3]res?\s*gras|lipid|gra[il1]ss|gluc|prot[eo]|sucr|satur|fibr|\bsel\b|energ/;
+ for(const k of ["F","C","P"]){const i=L.findIndex(l=>KW[k].test(l)&&!SK.test(l));if(i<0)continue;const l=L[i],m=l.match(KW[k]),t=l.slice(m.index+m[0].length);
+  let v=first(t,G)??first(t,NB);if(v==null&&L[i+1]&&!ANY.test(L[i+1]))v=first(L[i+1],G)??first(L[i+1],NB);o[k]=ok(v,100)}
+ /* Tableau lu colonne par colonne (tous les noms, puis toutes les valeurs) : on aligne les deux listes dans l'ordre. */
+ if(o.F==null||o.C==null||o.P==null){const K=L.filter(l=>ANY.test(l)&&!/energ/.test(l)&&!NB.test(l)),V=L.filter(l=>new RegExp("^[<~]?\\s*"+N+"\\s*g\\b").test(l));
+  if(K.length&&K.length===V.length)K.forEach((l,i)=>{for(const k of ["F","C","P"])if(o[k]==null&&KW[k].test(l)&&!SK.test(l))o[k]=ok(first(V[i],NB),100)})}
  const pn=all.match(new RegExp("(?:poids|pds)\\s*net[^0-9]{0,12}"+N+"\\s*(kg|g)"))||all.match(new RegExp("\\bnet\\s*:?\\s*"+N+"\\s*(kg|g)\\b"));
- if(pn){const v=num(pn[1])*(pn[2]==="kg"?1000:1);o.g=ok(Math.round(v),5000)}
+ if(pn)o.g=ok(Math.round(num(pn[1])*(pn[2]==="kg"?1000:1)),5000);
  return o}
+/* Les macros doivent coller aux calories (4 kcal/g prot. et gluc., 9 kcal/g lip.) : sinon la photo a été mal lue. */
+const labelCoherent=o=>o.k!=null&&o.P!=null&&o.C!=null&&o.F!=null&&Math.abs(4*o.P+4*o.C+9*o.F-o.k)<=Math.max(40,o.k*.25);
 let TESS=null;
 const tessLoad=()=>TESS||(TESS=new Promise((ok,ko)=>{if(window.Tesseract)return ok();const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";sc.onload=ok;sc.onerror=()=>{TESS=null;ko(new Error("pas de connexion pour charger le lecteur"))};document.head.appendChild(sc)}).then(()=>Tesseract.createWorker("fra")));
 document.addEventListener("change",async e=>{if(e.target.id!=="st-photo"||!e.target.files[0])return;const m=$("#st-msg"),say=t=>{if(m){m.hidden=false;m.textContent=t}};
@@ -108,7 +115,8 @@ document.addEventListener("change",async e=>{if(e.target.id!=="st-photo"||!e.tar
   const W=await tessLoad(),{data}=await W.recognize(c),o=labelParse(data.text||"");
   const set=(id,v)=>{const i=$("#"+id);if(i&&v!=null)i.value=String(v).replace(".",",")};set("st-k",o.k);set("st-p",o.P);set("st-c",o.C);set("st-f",o.F);set("st-g",o.g);
   const miss=[["k","kcal"],["P","protéines"],["C","glucides"],["F","lipides"],["g","poids"]].filter(([k])=>o[k]==null).map(x=>x[1]);
-  if(o.k!=null&&miss.length<=1&&!miss.includes("protéines")){say("✅ Étiquette lue.");$("#st-ok").click();return}
+  if(labelCoherent(o)){say("✅ Étiquette lue.");$("#st-ok").click();return}
+  if(!miss.length||(o.k!=null&&o.P!=null&&o.C!=null&&o.F!=null)){const d=$("#st-man");if(d)d.open=true;return say("Valeurs lues, mais elles ne collent pas avec les calories : vérifie-les dans les cases (ou reprends la photo plus près), puis « Ajouter ce produit ».")}
   const d=$("#st-man");if(d&&miss.length<5)d.open=true;
   say(miss.length===5?"Rien lu : reprends la photo plus près, bien à plat et éclairée, en cadrant juste le tableau nutritionnel.":"Lu en partie, il manque : "+miss.join(", ")+". Reprends la photo plus près, ou complète la case puis « Ajouter ce produit ».")}
  catch(err){say("Lecture impossible : "+err.message+". Remplis les cases à la main.")}finally{e.target.value=""}});
