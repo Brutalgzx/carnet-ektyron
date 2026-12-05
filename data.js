@@ -155,7 +155,7 @@ const ING = {
  avoine:["Flocons d'avoine",370,13,60,7,1.9,"Épicerie"], painc:["Pain complet",245,9,45,3,3.5,"Boulangerie"], wrap:["Wraps de blé",300,8,50,7,5,"Épicerie"],
  painb:["Pains à burger",270,9,48,4,4.5,"Boulangerie"], pdt:["Pommes de terre",77,2,17,0.1,1.4,"Fruits et légumes"], patd:["Patates douces",86,1.6,20,0.1,2.6,"Fruits et légumes"],
  lentilles:["Lentilles corail",340,24,50,1.5,3,"Épicerie"], poischi:["Pois chiches (conserve)",140,7,18,2.5,2.4,"Épicerie"], harico:["Haricots rouges (conserve)",115,8,15,0.5,2.4,"Épicerie"],
- poulet:["Blanc de poulet",110,23,0,1.5,9.5,"Viande et poisson"], dinde:["Escalopes de dinde",105,22,0,1.5,9.9,"Viande et poisson"], boeuf:["Bœuf haché 5 %",125,21,0,5,11,"Viande et poisson"],
+ poulet:["Blanc de poulet",110,23,0,1.5,9.5,"Viande et poisson"], dinde:["Escalopes de dinde",105,22,0,1.5,9.9,"Viande et poisson"], boeuf:["Bœuf haché 5 %",125,21,0,5,11,"Viande et poisson"], canard:["Aiguillettes de canard",125,21,0,4.5,22,"Viande et poisson"],
  thon:["Thon au naturel (boîte)",115,26,0,1,12,"Épicerie"], saumon:["Pavés de saumon",200,20,0,13,19,"Viande et poisson"], oeuf:["Œufs",145,12.5,0.7,10,4.3,"Crèmerie"],
  tofu:["Tofu ferme",120,13,2,7,8,"Frais"], fblanc:["Fromage blanc 0 %",50,8,4,0.2,2.2,"Crèmerie"], skyr:["Skyr nature",60,10,4,0.2,4,"Crèmerie"],
  lait:["Lait demi-écrémé",46,3.3,4.8,1.6,1,"Crèmerie"], whey:["Whey",380,78,8,6,25,"Compléments"], fromr:["Emmental râpé",380,27,1,30,9,"Crèmerie"],

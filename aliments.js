@@ -80,7 +80,7 @@ const ALIM_G=[
 ["Lasagnes",150,8,13,7,300,"part"],["Pâtes bolognaise",150,7,20,4.5,300,"assiette"],["Pâtes carbonara",200,8,22,9,300,"assiette"],["Riz cantonais",170,6,25,5,250,"assiette"],
 ["Couscous",140,8,15,5,400,"assiette"],["Paëlla",150,9,17,5,350,"assiette"],["Hachis parmentier",130,7,10,7,300,"part"],["Gratin dauphinois",150,3,13,9.5,200,"part"],
 ["Tartiflette",200,9,12,13,300,"part"],["Chili con carne",120,8,11,5,300,"assiette"],["Curry de poulet au riz",140,9,17,4,350,"assiette"],["Poulet rôti",200,27,0,10,120,"cuisse"],
-["Steak haché 5 %",150,24,0,6,100,"steak"],["Steak haché 15 %",230,21,0,16,100,"steak"],["Blanc de poulet cuit",150,30,0,3,120,"filet"],["Œuf dur",145,12.5,0.7,10,55,"œuf"],
+["Steak haché 5 %",150,24,0,6,100,"steak"],["Steak haché 15 %",230,21,0,16,100,"steak"],["Blanc de poulet cuit",150,30,0,3,120,"filet"],["Aiguillettes de canard cuites",165,27,0,6.5,150,"portion"],["Œuf dur",145,12.5,0.7,10,55,"œuf"],
 ["Œuf au plat",190,13,0.8,15,60,"œuf"],["Omelette nature",155,11,1,12,120,"2 œufs"],["Thon au naturel",115,26,0,1,80,"petite boîte"],["Sardines à l'huile",220,24,0,14,60,"3 sardines"],
 ["Pâtes cuites",135,5,27,0.9,200,"assiette"],["Riz cuit",130,2.7,28,0.3,150,"portion"],["Semoule cuite",115,4,23,0.2,150,"portion"],["Pommes de terre vapeur",80,2,17,0.1,150,"portion"],
 ["Purée",85,2,13,3,200,"portion"]]],
