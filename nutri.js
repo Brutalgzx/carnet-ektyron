@@ -119,7 +119,7 @@ function likeSheet(rid,slot,day){const r=RECI[rid],L=(PROF.pick||[]).map(id=>REC
  <p class="small muted" style="margin:0">Choisis le plat qui remplace « ${esc(r.n)} » ce jour-là seulement. La portion est recalculée pour toi.</p>
  ${same.length?`<ul class="list">${same.map(li).join("")}</ul>`:""}${oth.length?`<div class="lab">Autres plats aimés</div><ul class="list">${oth.map(li).join("")}</ul>`:""}`,"Mes plats aimés")}
 /* Fiche d'un repas : « Choisir dans tous les plats » → liste avec recherche, sans swipe, de tous les plats qui collent aux goûts du questionnaire (safeRec : régime, allergies, goûts refusés ; hors plats « je n'aime pas »). */
-const fold=x=>(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+const fold=x=>(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/œ/g,"oe").replace(/æ/g,"ae");
 function allSheet(rid,slot,day){const r=RECI[rid],no=new Set(PROF.nope||[]),L=PK_G.flatMap(([m])=>safeRec(m)).filter(x=>x.id!==rid&&!no.has(x.id)),same=L.filter(x=>x.m===r.m),oth=L.filter(x=>x.m!==r.m),
  li=x=>`<li data-q="${esc(fold(x.n))}"><button class="lnk sp" style="text-align:left" data-likepick="${x.id}" data-slot="${slot}" data-day="${day}" data-from="${rid}"><span style="font-size:22px">${x.e}</span> ${esc(x.n)}${isPick(x)?' <span class="muted">♥</span>':""}</button></li>`;
  const el=pkSheet(`<div class="row" style="padding-top:18px"><h2 class="sp" style="margin:0">Tous les plats</h2><button class="chip" data-likeback="${rid}" data-slot="${slot}" data-day="${day}" aria-label="Retour">✕</button></div>

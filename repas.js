@@ -13,11 +13,13 @@ function ownSave(day,slot,m){const O=LS.get("coach-own",{}),k=ownDate(day),lim=n
  for(const j in O)if(j<lim||!Object.keys(O[j]).length)delete O[j];LS.set("coach-own",O)}
 const ownSlot=s=>((mealSlots().find(m=>m[0]===s)||MEALS4.find(m=>m[0]===s)||[s,s])[1]);
 /* Résultats locaux : rayon traiteur et tout aliments.js ; en mode maison, aussi les ingrédients bruts des recettes. */
-function ownLocal(q){const W=fold(q).split(/\s+/).filter(Boolean),ok=t=>W.every(w=>fold(t).includes(w));
+const OWNSTOP=new Set("de du des d en au aux a la le les l et un une avec sans".split(" "));
+function ownLocal(q){const W=fold(q).split(/[\s'’,]+/).filter(w=>w&&!OWNSTOP.has(w)).map(w=>w.length>3?w.replace(/[sx]$/,""):w),hit=t=>{t=fold(t);return W.filter(w=>t.includes(w)).length};
  let L=ALIM.slice();
  if(OWN.t==="m")L=L.concat(Object.keys(ING).map(i=>{const d=ING[i];return{id:"ing:"+i,n:typeof ingName==="function"?ingName(i):d[0],g:"Ingrédients",e:"🥕",k:d[1],P:d[2],C:d[3],F:d[4],pg:(NUT[i]||[])[11]||100,pu:"portion"}}));
  if(!W.length)return OWN.t==="m"?L.filter(x=>x.g==="Ingrédients").slice(0,30):L.filter(x=>x.g==="Rayon traiteur (tout prêt)");
- return L.filter(x=>ok(x.n+" "+x.g)).slice(0,30)}
+ const T=x=>x.n+" "+x.g+" "+(x.pu||""),A=L.filter(x=>hit(T(x))===W.length);if(A.length)return A.slice(0,30);
+ return L.map(x=>[x,hit(T(x))]).filter(a=>a[1]>0).sort((a,b)=>b[1]-a[1]).map(a=>a[0]).slice(0,30)}
 function ownLi(x,i){return `<li><button class="lnk sp" style="text-align:left;display:flex;gap:10px;align-items:center" data-ownpick="${i}">${x.img?`<img src="${esc(x.img)}" alt="" loading="lazy" style="width:44px;height:44px;object-fit:cover;border-radius:10px;flex:none" onerror="this.remove()">`:`<span style="font-size:22px">${x.e}</span>`}<span>${esc(x.n)}${x.b?` <small class="muted">· ${esc(x.b)}</small>`:""}<br><small class="muted">${x.pu==="× 100 g"?"100 g":`1 ${esc(x.pu)} (${fr(x.pg)} g)`} · ${fr(x.k*x.pg/100)} kcal · ${fr(x.P*x.pg/100,1)} g prot.${x.s?" · "+esc(x.s):""}</small></span></button></li>`}
 function ownList(local,online,msg,lab){OWNR=[...local,...online];const R=$("#own-res");if(!R)return;
  R.innerHTML=`${local.length?`${lab?`<div class="lab">${lab}</div>`:""}<ul class="list">${local.map((x,i)=>ownLi(x,i)).join("")}</ul>`:""}${online.length?`<div class="lab">Dans les magasins (Open Food Facts)</div><ul class="list">${online.map((x,i)=>ownLi(x,local.length+i)).join("")}</ul>`:""}${msg?`<p class="small muted">${msg}</p>`:""}`}
