@@ -447,6 +447,8 @@ interface Props {
   figure?: "anatomie" | "mannequin";
   /** true pendant la répétition « geste à éviter ». */
   fault?: React.MutableRefObject<boolean>;
+  /** Mode « bio-scan » : corps turquoise translucide, muscles ciblés orange lumineux, ancres d'étiquettes. */
+  hud?: { anchors?: React.MutableRefObject<Record<string, THREE.Vector3>>; risk?: string[] };
 }
 
 const v1 = new THREE.Vector3();
@@ -459,7 +461,7 @@ const Y_AXIS = new THREE.Vector3(0, 1, 0);
 
 useGLTF.preload(ANIM_MODEL, ((window as any).A3D_BASE||"atlas3d/")+"draco/");
 
-export default function Mannequin({ anim, timeRef, anatomy, roles, showProps = true, figure = "anatomie", fault }: Props) {
+export default function Mannequin({ anim, timeRef, anatomy, roles, showProps = true, figure = "anatomie", fault, hud }: Props) {
   const { scene } = useGLTF(ANIM_MODEL, ((window as any).A3D_BASE||"atlas3d/")+"draco/");
   const rig = useMemo(() => (figure === "anatomie" ? buildAnatomyRig(scene) : buildRig()), [figure, scene]);
   const holder = useRef<THREE.Group>(null);
@@ -537,14 +539,67 @@ export default function Mannequin({ anim, timeRef, anatomy, roles, showProps = t
       }
       if (A.skinMesh) A.skinMesh.visible = anatomy;
       if (A.skeletonMesh) A.skeletonMesh.visible = anatomy;
+      if (hud) {
+        const HUD_ROLE = { principal: "#FF6A00", secondaire: "#FF9A3D", stabilisateur: "#FFC27A" } as const;
+        const risk = new Set(hud.risk ?? []);
+        for (const m of A.muscles) {
+          const role = roles[m.id];
+          const bad = risk.has(m.id);
+          const col = bad ? "#FF3B3B" : role ? HUD_ROLE[role] : "#8E8E93";
+          m.mesh.visible = true;
+          m.mat.color.set(col);
+          m.mat.emissive.set(bad ? "#D10F0F" : role ? col : "#1C1C1E");
+          m.mat.emissiveIntensity = role || bad ? 0.6 : 0.35;
+          m.mat.opacity = role || bad ? 0.97 : 0.2;
+          m.mat.depthWrite = !!(role || bad);
+          m.mat.sheen = 0;
+          m.mesh.renderOrder = role || bad ? 2 : 1;
+          m.mesh.userData.weight = bad ? 1 : m.mesh.userData.weight;
+        }
+        if (A.skeletonMesh) {
+          A.skeletonMesh.visible = true;
+          const sm = A.skeletonMesh.material as THREE.MeshStandardMaterial;
+          sm.color.set("#D8DCE4"); sm.opacity = 0.1; sm.emissive?.set("#1C1C1E");
+        }
+      }
+    }
+    if (hud) {
+      const g = rig.glass as unknown as THREE.ShaderMaterial;
+      g.uniforms.uColor.value.set("#F2F4F8"); g.uniforms.uBase.value = 0.05; g.uniforms.uRim.value = 1.1;
     }
     // Mode anatomie : silhouette translucide, seuls les muscles sollicités sont colorés.
     for (const { mesh, original } of rig.skin) {
       mesh.material = anatomy ? rig.glass : original;
       mesh.castShadow = !anatomy;
     }
-  }, [roles, anatomy, rig]);
+  }, [roles, anatomy, rig, hud?.risk]);
 
+
+  // Ancres des étiquettes (mode HUD) : un sommet représentatif par muscle ciblé, suivi à travers le squelette.
+  const anchorIdx = useMemo(() => {
+    const out: { id: string; mesh: THREE.SkinnedMesh; i: number }[] = [];
+    if (!hud || !rig.anatomical) return out;
+    for (const m of rig.anatomical.muscles) {
+      if (!roles[m.id] && !hud.risk?.includes(m.id)) continue;
+      const pos = m.mesh.geometry.attributes.position as THREE.BufferAttribute;
+      const c = new THREE.Vector3(), v = new THREE.Vector3();
+      for (let i = 0; i < pos.count; i++) c.add(v.fromBufferAttribute(pos, i));
+      c.divideScalar(pos.count);
+      let best = 0, bd = Infinity;
+      for (let i = 0; i < pos.count; i++) { const d = v.fromBufferAttribute(pos, i).distanceToSquared(c); if (d < bd) { bd = d; best = i; } }
+      out.push({ id: m.id, mesh: m.mesh, i: best });
+    }
+    return out;
+  }, [hud?.risk, rig, roles]);
+  useFrame(() => {
+    if (!hud?.anchors) return;
+    const tmp = new THREE.Vector3();
+    for (const a of anchorIdx) {
+      a.mesh.getVertexPosition(a.i, tmp);
+      a.mesh.localToWorld(tmp);
+      (hud.anchors.current[a.id] ??= new THREE.Vector3()).copy(tmp);
+    }
+  });
   useFrame(({ clock }) => {
     const t = timeRef.current;
     // Intensité d'activation (pédagogique) : maximale pendant la phase concentrique, plus faible au retour.
@@ -593,6 +648,11 @@ export default function Mannequin({ anim, timeRef, anatomy, roles, showProps = t
       const y0 = (r.sh[i].userData.y0 ??= r.sh[i].position.y) as number;
       r.sh[i].position.y = y0 + p.shrug / 100;
       if (p.shHor) r.sh[i].quaternion.premultiply(qH.setFromAxisAngle(Y_AXIS, D(p.shHor) * s));
+      // Rotation du bras sur son axe (rotation externe +), coude fléchi : l'avant-bras s'ouvre vers l'extérieur.
+      if (p.shRot) {
+        const eb = r.el[i].position.clone().normalize();
+        r.sh[i].quaternion.multiply(qH.setFromAxisAngle(eb, -D(p.shRot) * s));
+      }
       r.el[i].rotation.set(-D(p.elbow), 0, 0);
       // Pronation répartie coude / poignet pour éviter l'effet « papillote » de la peau à un seul endroit.
       if (p.pron) {

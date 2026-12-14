@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ektyron — fiche exercice bio-scan (démo)</title>
+<style>
+:root{--bg:#0A0A0B;--ink:#F2F4F8;--muted:#A1A1A6;--acc:#FF7A1A;--acc2:#FFAA66;--good:#3DDC97;--bad:#FF6B6B;--card:rgba(255,255,255,.065);--line:rgba(255,255,255,.10);--cy:#3FE0D0;--cyd:rgba(63,224,208,.35)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.4 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.app{max-width:440px;margin:0 auto;padding:16px 14px 40px}
+.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:26px;font-weight:800;letter-spacing:-.02em;margin:2px 0}
+.sub{color:var(--muted);font-size:14px;margin-bottom:12px}
+.mono{font-family:ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.07em;text-transform:uppercase}
+
+/* ---------- Écran bio-scan ---------- */
+.scr{position:relative;height:560px;border-radius:22px;overflow:hidden;border:1px solid rgba(63,224,208,.28);
+background:radial-gradient(90% 70% at 50% 48%,#2a1608 0%,#140d09 45%,#0A0A0B 100%)}
+.scr:before{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;
+background:repeating-linear-gradient(0deg,rgba(63,224,208,.035) 0 1px,transparent 1px 3px)}
+.scan{position:absolute;left:0;right:0;height:80px;top:-80px;z-index:2;pointer-events:none;
+background:linear-gradient(180deg,transparent,rgba(63,224,208,.06) 60%,rgba(63,224,208,.28) 97%,transparent);animation:scan 5s linear infinite}
+@keyframes scan{to{top:100%}}
+.beam{position:absolute;top:150px;bottom:70px;width:2px;z-index:2;pointer-events:none;background:linear-gradient(180deg,transparent,rgba(63,224,208,.8),transparent);box-shadow:0 0 12px #FF7A1A;opacity:.7;animation:beam 7s ease-in-out infinite}
+.beam.b2{animation-delay:-3.5s;opacity:.45}
+@keyframes beam{0%,100%{left:30%}50%{left:70%}}
+#gl{position:absolute;left:0;right:0;top:96px;bottom:64px;z-index:3}
+#ov{position:absolute;inset:0;z-index:4;pointer-events:none;width:100%;height:100%}
+.pan{position:absolute;z-index:5;top:10px;border:1px solid var(--cyd);background:rgba(18,18,20,.72);border-radius:10px;padding:7px 8px;font-size:8.5px;line-height:1.35;color:var(--cy)}
+.pan.l{left:10px;width:150px}
+.pan.r{right:10px;width:132px;text-align:right}
+.pan h4{font-size:8.5px;font-weight:700;color:#7ff5ea;margin-bottom:3px;display:flex;justify-content:space-between;gap:6px}
+.pan.r h4{justify-content:flex-end}
+.dotc{color:var(--acc)}
+.row{display:grid;grid-template-columns:1fr 34px 26px;gap:4px;align-items:center;margin-top:3px;color:#F2F4F8}
+.row .b{height:4px;background:rgba(63,224,208,.15);border-radius:3px;overflow:hidden}
+.row .b i{display:block;height:100%;background:var(--acc);box-shadow:0 0 6px var(--acc)}
+.row .v{text-align:right;color:#fff}
+.row.on{color:#FFB070}
+.bigrep{font:800 30px/1 ui-monospace,Menlo,monospace;color:#fff;margin:2px 0}
+.bigrep b{color:var(--acc)}
+.ph{display:inline-block;padding:1px 5px;border-radius:4px;background:rgba(255,122,26,.16);color:#FFB070}
+.ph.exc{background:rgba(63,224,208,.16);color:#7ff5ea}
+.ang{font:700 15px ui-monospace,Menlo,monospace;color:#fff}
+.tick{position:absolute;z-index:5;left:10px;right:10px;bottom:24px;font-size:11.5px;line-height:1.35;color:#F2F4F8;min-height:31px}
+.tick b{color:var(--cy);font-family:ui-monospace,Menlo,monospace;letter-spacing:.06em}
+.tick:before{content:"";position:absolute;left:-10px;right:-10px;top:-6px;border-top:1px dashed var(--cyd)}
+.caret{display:inline-block;width:6px;height:12px;background:var(--acc);vertical-align:-1px;margin-left:2px;animation:bl 1s steps(2) infinite}
+@keyframes bl{50%{opacity:0}}
+.cred{position:absolute;z-index:5;left:0;right:0;bottom:6px;text-align:center;font-size:8px;color:rgba(63,224,208,.55)}
+.tempo{position:absolute;z-index:5;left:10px;right:10px;top:150px;display:none}
+.ctl{position:absolute;z-index:6;right:10px;bottom:70px;display:flex;flex-direction:column;gap:6px;pointer-events:auto}
+.ctl button{width:34px;height:34px;border-radius:50%;border:1px solid var(--cyd);background:rgba(18,18,20,.75);color:var(--cy);font:700 11px inherit;cursor:pointer}
+.rest{position:absolute;inset:0;z-index:7;display:none;align-items:center;justify-content:center;flex-direction:column;background:rgba(10,10,11,.8)}
+.rest.show{display:flex}
+.rest .bigrep{font-size:52px}
+.load{position:absolute;inset:0;z-index:3;display:grid;place-items:center;color:var(--cy);font-size:11px}
+
+/* ---------- Détails ---------- */
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:14px;margin-top:12px}
+.card h3{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.mus{display:grid;grid-template-columns:1.2fr 2fr 40px;gap:9px 10px;align-items:center;font-size:13.5px}
+.bar{height:8px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#E25C00,#FFAA66)}
+.pct{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+.role{font-size:11px;color:var(--muted)}
+.grid4{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kv{background:rgba(255,255,255,.04);border-radius:14px;padding:10px}.kv b{display:block;font-size:16px}.kv span{font-size:11.5px;color:var(--muted)}
+ul.l{list-style:none;display:flex;flex-direction:column;gap:9px;font-size:14px}
+ul.l li{display:flex;gap:10px}
+ul.l li:before{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800}
+ul.ok li:before{content:"✓";background:rgba(61,220,151,.15);color:var(--good)}
+ul.ko li:before{content:"✕";background:rgba(255,107,107,.15);color:var(--bad)}
+.steps{counter-reset:s;list-style:none;display:flex;flex-direction:column;gap:10px;font-size:14px}
+.steps li{display:flex;gap:10px}.steps li:before{counter-increment:s;content:counter(s);flex:none;width:22px;height:22px;border-radius:50%;background:rgba(255,122,26,.18);color:var(--acc2);display:grid;place-items:center;font-weight:800;font-size:12px}
+.go{display:block;width:100%;margin-top:16px;border:0;border-radius:16px;padding:15px;font:700 16px inherit;font-family:inherit;color:#fff;background:linear-gradient(180deg,#FF8F3A,#F57200 50%,#E25C00)}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="eyebrow">Échauffement épaules · avant la séance</div>
+  <h1>Rotation externe à la poulie</h1>
+  <div class="sub">Coiffe des rotateurs · poulie à hauteur du coude</div>
+
+  <div class="scr" id="scr">
+    <div class="scan"></div><div class="beam"></div><div class="beam b2"></div>
+    <div class="load mono" id="load">◐ Initialisation du bio-scan…</div>
+    <div id="gl"></div>
+    <svg id="ov"></svg>
+
+    <div class="pan l mono">
+      <h4><span><span class="dotc">◉</span> Bio-scan · séance</span><span id="clk">00:00</span></h4>
+      <div style="opacity:.75">Muscles sollicités</div>
+      <div id="rows"></div>
+    </div>
+    <div class="pan r mono">
+      <h4><span class="ph" id="ph">Concentrique</span></h4>
+      <div>Rotation ext. · bras G</div>
+      <div class="bigrep"><b id="rep">01</b>/12</div>
+      <div>Série <span id="set">1</span>/2 · tempo 2-1-3</div>
+      <div style="margin-top:4px">Angle <span class="ang" id="ang">0°</span></div>
+    </div>
+
+    <div class="ctl"><button id="pp" aria-label="Pause">❚❚</button><button id="sp">1×</button></div>
+    <div class="tick"><b>COACH •</b> <span id="say"></span><span class="caret"></span></div>
+    <div class="cred">Anatomie : BodyParts3D © DBCLS, CC BY 4.0 (modifié)</div>
+    <div class="rest" id="rest"><div class="mono" style="color:var(--cy);font-size:11px">Série terminée · repos</div><div class="bigrep" id="restT">30</div></div>
+  </div>
+
+  <div class="card"><h3>Muscles sollicités</h3><div class="mus" id="mus"></div></div>
+  <div class="card"><h3>Mise en place</h3><ol class="steps">
+    <li>Règle la poulie à hauteur du coude et mets une poignée.</li>
+    <li>Place-toi de profil, la poulie à ta droite ; attrape la poignée avec la main gauche.</li>
+    <li>Coude gauche collé au corps, plié à 90°, avant-bras devant le ventre.</li>
+  </ol></div>
+  <div class="card"><h3>Réglages</h3><div class="grid4">
+    <div class="kv"><b>Très léger</b><span>2,5 à 5 kg à la poulie</span></div>
+    <div class="kv"><b>2 × 12–15</b><span>par bras</span></div>
+    <div class="kv"><b>2 – 1 – 3</b><span>ouvre · tiens · reviens (s)</span></div>
+    <div class="kv"><b>30 s</b><span>de repos</span></div>
+  </div></div>
+  <div class="card"><h3>Les repères</h3><ul class="l ok">
+    <li>Coude collé : coince une serviette roulée sous le bras, elle ne doit pas tomber.</li>
+    <li>Avant-bras parallèle au sol, poignet droit.</li>
+    <li>Ouvre jusqu'à 80–90° sans tourner le buste.</li>
+  </ul></div>
+  <div class="card"><h3>Erreurs à éviter</h3><ul class="l ko">
+    <li>Le coude décolle : c'est le deltoïde qui travaille à la place de la coiffe.</li>
+    <li>Charge trop lourde : tu compenses en tournant le tronc.</li>
+    <li>Revenir d'un coup : le retour en 3 secondes compte autant que l'aller.</li>
+  </ul></div>
+  <div class="card"><h3>Pourquoi cet exercice ?</h3><p style="font-size:14px;color:#d8dbe2">L'infra-épineux et le petit rond tiennent la tête de l'humérus bien centrée. Les réveiller avant les développés limite le risque de douleur à l'épaule.</p></div>
+  <button class="go">Commencer · 2 × 12 par bras</button>
+</div>
+
+<script>A3D_BASE="../atlas3d/"</script>
+<script src="../atlas3d/atlas3d.js?v=hud3"></script>
+<script>
+const $=id=>document.getElementById(id);
+/* Muscles ciblés : id du modèle 3D → nom, rôle, part du travail */
+const M=[
+ ["infra-epineux","Infra-épineux","principal",100],
+ ["petit-rond","Petit rond","principal",80],
+ ["deltoide-posterieur","Deltoïde post.","secondaire",45],
+ ["supra-epineux","Supra-épineux","stabilisateur",30],
+ ["rhomboides","Rhomboïdes","stabilisateur",25],
+];
+const roles=Object.fromEntries(M.map(m=>[m[0],m[2]]));
+const ROLE_TXT={principal:"moteur",secondaire:"aide",stabilisateur:"stabilise"};
+$("rows").innerHTML=M.map(m=>`<div class="row" data-m="${m[0]}"><span>${m[1]}</span><span class="b"><i style="width:${m[3]}%"></i></span><span class="v">${m[3]}%</span></div>`).join("");
+$("mus").innerHTML=M.map(m=>`<div>${m[1]}<div class="role">${ROLE_TXT[m[2]]}</div></div><div class="bar"><i style="width:${m[3]}%"></i></div><div class="pct">${m[3]}%</div>`).join("");
+
+/* Coach : texte tapé lettre par lettre */
+let typing;function say(s){clearInterval(typing);const o=$("say");o.textContent="";let i=0;typing=setInterval(()=>{o.textContent=s.slice(0,++i);if(i>=s.length)clearInterval(typing)},18)}
+const CUES={con:"Tiens ton coude collé au corps et ouvre l'avant-bras vers l'extérieur en tournant le bras.",
+ hold:"Tiens une seconde. Tu dois sentir l'arrière de l'épaule travailler.",
+ exc:"Reviens lentement, trois secondes. Reste sur une charge très légère."};
+say("Coiffe des rotateurs : rotation externe à la poulie. On renforce les muscles stabilisateurs de l'épaule pour prévenir les blessures.");
+
+/* Étiquettes reliées aux muscles (SVG au-dessus de la scène 3D) */
+const ov=$("ov"),NS="http://www.w3.org/2000/svg";
+const L={};for(const m of M){const g=document.createElementNS(NS,"g");
+ g.innerHTML=`<polyline fill="none" stroke="#3FE0D0" stroke-opacity=".85" stroke-width="1"/><circle r="2.6" fill="#FF7A1A"/><circle r="6" fill="none" stroke="#3FE0D0" stroke-opacity=".5"/><text font-family="ui-monospace,Menlo,monospace" font-size="9" font-weight="700" letter-spacing=".07em" fill="#FFB070">${m[1].toUpperCase()}</text>`;
+ ov.appendChild(g);L[m[0]]={g,pl:g.children[0],d:g.children[1],d2:g.children[2],tx:g.children[3]}}
+const cib=document.createElementNS(NS,"g");cib.setAttribute("fill","none");cib.setAttribute("stroke","#FF7A1A");cib.setAttribute("stroke-width","1.6");
+cib.innerHTML=[[-1,-1],[1,-1],[-1,1],[1,1]].map(([a,b])=>`<path d="M${a*22},${b*12} L${a*22},${b*22} L${a*12},${b*22}"/>`).join("")+`<text x="-22" y="-27" fill="#FF7A1A" stroke="none" font-size="8.5" font-weight="700" font-family="ui-monospace,Menlo,monospace" letter-spacing=".1em">◉ CIBLE</text>`;
+ov.appendChild(cib);
+
+let lastT=0,rep=1,set=1,resting=0,phase="",t0=performance.now(),eng=null;
+function frame(f){
+ $("load").style.display="none";
+ const W=$("scr").clientWidth,glTop=96;
+ /* répétitions et phases (tempo 2-1-3 sur 6 s) */
+ if(f.t<lastT-0.5){rep++;if(rep>12){rep=1;set=set>=2?1:set+1;resting=30;eng.play(false);$("rest").classList.add("show")}}
+ lastT=f.t;
+ const ph=f.t<1/3?"con":f.t<.5?"hold":"exc";
+ if(ph!==phase){phase=ph;$("ph").textContent=ph=="con"?"Concentrique":ph=="hold"?"Maintien":"Excentrique";$("ph").className="ph"+(ph=="exc"?" exc":"");if(rep<=3)say(CUES[ph])}
+ $("rep").textContent=String(rep).padStart(2,"0");$("set").textContent=set;
+ const p=ph=="con"?(f.t*3):ph=="hold"?1:1-(f.t-.5)*2;
+ $("ang").textContent=Math.round(-12+90*Math.max(0,Math.min(1,p*p*(3-2*p))))+"°";
+ /* intensité des barres du panneau, comme les muscles qui s'allument */
+ document.querySelectorAll(".row .b i").forEach(i=>i.style.filter=`brightness(${(.7+.6*(ph=="exc"?.5:p)).toFixed(2)})`);
+ /* étiquettes : colonne gauche ou droite selon le côté du muscle à l'écran, espacées verticalement */
+ const items=M.map(m=>({id:m[0],pt:f.pts[m[0]]})).filter(x=>x.pt);
+ const cx=W/2,cols={l:[],r:[]};
+ for(const it of items){it.ax=it.pt.x;it.ay=it.pt.y+glTop;(it.ax<cx?cols.l:cols.r).push(it)}
+ for(const k of["l","r"]){const c=cols[k].sort((a,b)=>a.ay-b.ay);let y=150;
+  for(const it of c){it.ly=Math.max(y,Math.min(it.ay,470));y=it.ly+30;}
+  for(let i=c.length-1;i>=0;i--){if(c[i].ly>470-(c.length-1-i)*30)c[i].ly=470-(c.length-1-i)*30}
+  for(const it of c){const e=L[it.id],x0=k=="l"?10:W-10,xe=k=="l"?x0+112:x0-112,mid=it.ax+(k=="l"?-18:18);
+   e.tx.setAttribute("x",x0);e.tx.setAttribute("y",it.ly-4);e.tx.setAttribute("text-anchor",k=="l"?"start":"end");
+   e.pl.setAttribute("points",`${x0},${it.ly} ${xe},${it.ly} ${mid},${it.ly} ${it.ax},${it.ay}`);
+   for(const d of[e.d,e.d2]){d.setAttribute("cx",it.ax);d.setAttribute("cy",it.ay)}
+   e.g.style.opacity=it.pt.front?1:.55}}
+ for(const m of M)if(!f.pts[m[0]])L[m[0]].g.style.opacity=0;
+ const a=f.pts["infra-epineux"];if(a)cib.setAttribute("transform",`translate(${a.x},${a.y+glTop}) scale(${1+.07*Math.sin(performance.now()/170)})`);
+ const s=Math.floor((performance.now()-t0)/1000);$("clk").textContent=String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
+}
+setInterval(()=>{if(resting>0){resting--;$("restT").textContent=resting;if(!resting){$("rest").classList.remove("show");eng.play(true)}}},1000);
+eng=A3D_ENGINE.hud($("gl"),"cableextrot",roles,frame);
+let play=true,sp=1;
+const qT=new URLSearchParams(location.search).get("t");if(qT!=null){eng.seek(+qT);eng.speed(0.0001)}
+$("pp").onclick=()=>{play=!play;eng.play(play);$("pp").textContent=play?"❚❚":"▶"};
+$("sp").onclick=()=>{sp=sp==1?.5:1;eng.speed(sp);$("sp").textContent=sp+"×"};
+</script>
+</body>
+</html>

@@ -223,6 +223,72 @@ function AnatCam({ pos, nonce }: { pos: [number, number, number]; nonce: number 
   return null;
 }
 
+
+// ───── Mode « bio-scan » (HUD) : corps turquoise qui tourne lentement, muscles ciblés orange, machine visible.
+// La page dessine les étiquettes : onFrame reçoit le temps de la répétition et la position à l'écran de chaque muscle ciblé.
+type HudBus = { playing: boolean; speed: number; seekTo?: number | null; setBad?: (risk: string[] | null) => void; onFrame?: (f: { t: number; pts: Record<string, { x: number; y: number; front: boolean }> }) => void };
+function HudScene({ anim, roles, bus }: { anim: (typeof animations)[number]; roles: MuscleRoles; bus: HudBus }) {
+  const timeRef = useRef(0);
+  const anchors = useRef<Record<string, THREE.Vector3>>({});
+  // « Voir l'erreur » : la même animation déformée par l'erreur, muscles concernés en rouge.
+  const faultRef = useRef(false);
+  const [risk, setRisk] = useState<string[] | undefined>(undefined);
+  bus.setBad = (r) => { faultRef.current = !!r; setRisk(r ?? undefined); };
+  const { camera, size } = useThree();
+  const tmp = useRef(new THREE.Vector3()).current, dir = useRef(new THREE.Vector3()).current;
+  // Couleurs Ektyron : les pièces mobiles cyan de la machine passent à l'orange de l'appli (copies, sans toucher aux autres fiches).
+  const { scene } = useThree();
+  const swapped = useRef(new Map<string, THREE.Material>()).current;
+  const CY = new Set(["22d3ee", "67e8f9", "0891b2"]);
+  useFrame(() => {
+    scene.traverse((o) => {
+      const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+      if (!m || Array.isArray(m) || !m.color || !CY.has(m.color.getHexString())) return;
+      let n = swapped.get(m.uuid) as THREE.MeshStandardMaterial | undefined;
+      if (!n) { n = m.clone(); const h = m.color.getHexString(); n.color.set(h === "22d3ee" ? "#FF7A1A" : h === "0891b2" ? "#E85D00" : "#FFAA66"); n.emissive?.set("#E85D00"); swapped.set(m.uuid, n); }
+      (o as THREE.Mesh).material = n;
+    });
+  });
+  useFrame((_, dt) => {
+    if (bus.seekTo != null) { timeRef.current = bus.seekTo; bus.seekTo = null; }
+    if (bus.playing) timeRef.current = (timeRef.current + (Math.min(dt, 0.1) * bus.speed) / anim.duration) % 1;
+    if (!bus.onFrame) return;
+    const pts: Record<string, { x: number; y: number; front: boolean }> = {};
+    camera.getWorldDirection(dir);
+    for (const [id, v] of Object.entries(anchors.current)) {
+      if (!roles[id] && !risk?.includes(id)) continue;
+      tmp.copy(v).project(camera);
+      // « devant » : le muscle est du côté de la caméra par rapport à l'axe du corps
+      const front = new THREE.Vector3(v.x, 0, v.z).dot(new THREE.Vector3(-dir.x, 0, -dir.z)) > -0.02;
+      pts[id] = { x: (tmp.x * 0.5 + 0.5) * size.width, y: (-tmp.y * 0.5 + 0.5) * size.height, front };
+    }
+    bus.onFrame({ t: timeRef.current, pts });
+  });
+  const target = anim.camTarget ?? (anim.anchor === "hands" ? TARGET_HANDS : TARGET_BODY);
+  // Caméra : même angle pour tous, reculée pour les grosses machines.
+  useEffect(() => {
+    const k = 1.08 * (anim.camDist ?? 1);
+    camera.position.set(target[0] + 2.0 * k, target[1] + 0.6 * k, target[2] - 1.9 * k);
+    camera.lookAt(...target);
+  }, [anim, camera]);
+  return (
+    <>
+      <ambientLight intensity={0.35} color="#ffffff" />
+      <directionalLight position={[2, 4, 3]} intensity={1.1} color="#ffffff" />
+      <directionalLight position={[-3, 2, -3]} intensity={0.9} color="#FFAA66" />
+      <pointLight position={[0, 1.4, 1.2]} intensity={0.6} color="#FF8A3D" distance={3} />
+      <Suspense fallback={null}>
+        <Mannequin anim={anim} timeRef={timeRef} anatomy roles={roles} fault={faultRef} hud={{ anchors, risk }} />
+      </Suspense>
+      <gridHelper args={[6, 30, "#3FE0D0", "#0F4A46"]} position={[0, 0.001, 0]} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.003, 0]}>
+        <ringGeometry args={[0.42, 0.45, 64]} />
+        <meshBasicMaterial color="#3FE0D0" transparent opacity={0.6} />
+      </mesh>
+      <OrbitControls makeDefault enablePan={false} enableZoom={false} autoRotate autoRotateSpeed={-0.9} target={target} minPolarAngle={0.9} maxPolarAngle={1.75} />
+    </>
+  );
+}
 (window as unknown as { A3D_ENGINE: unknown }).A3D_ENGINE = {
   /** Onglet Corps : mannequin anatomique debout ; set(roles) allume les muscles (id → principal / secondaire). */
   anatomy(el: HTMLElement, roles: MuscleRoles = {}, onPick?: (id: string) => void) {
@@ -233,6 +299,35 @@ function AnatCam({ pos, nonce }: { pos: [number, number, number]; nonce: number 
     const set = (r: MuscleRoles) => { if (ctl.set) ctl.set(r); else pending = r; };
     const iv = setInterval(() => { if (ctl.set && pending) { ctl.set(pending); pending = null; clearInterval(iv); } }, 50);
     return { stop: () => { clearInterval(iv); root.unmount(); }, set };
+  },
+  /** Scène « bio-scan » : animation + rôles des muscles ; renvoie stop() et les réglages lecture / vitesse. */
+  hud(el: HTMLElement, animId: string, roles: MuscleRoles, onFrame?: HudBus["onFrame"]) {
+    const ex = exerciseById[animId];
+    const anim = animationById[animId] ?? (ex?.animation ? animationById[ex.animation] : undefined);
+    if (!roles || !Object.keys(roles).length) roles = rolesOf(animId);
+    const root = createRoot(el);
+    const bus: HudBus = { playing: true, speed: 1, onFrame };
+    let on = true;
+    const draw = () => root.render(
+      <Canvas frameloop={on ? "always" : "never"} camera={{ position: [2.0, 1.45, -1.9], fov: 38 }} dpr={[1, 2]} gl={{ alpha: true, antialias: true, preserveDrawingBuffer: true }}>
+        <HudScene anim={anim} roles={roles} bus={bus} />
+      </Canvas>,
+    );
+    draw();
+    return { stop: () => root.unmount(),
+      /** Scène hors écran : rendu suspendu (false) / relancé (true). */
+      active: (b: boolean) => { if (b !== on) { on = b; draw(); } }, play: (b: boolean) => { bus.playing = b; }, speed: (v: number) => { bus.speed = v; }, seek: (t: number) => { bus.seekTo = t; },
+      /** true : geste à éviter (muscles concernés en rouge) ; false : retour au bon geste. */
+      bad: (b: boolean, risk?: string[]) => bus.setBad?.(b ? risk ?? faultOf(anim).risk ?? [] : null) };
+  },
+  /** Données d'un exercice Atlas pour la fiche bio-scan (muscles, textes, erreur, machine). */
+  info(exId: string) {
+    const e = exerciseById[exId];
+    const a = e?.animation ? animationById[e.animation] : animationById[exId];
+    if (!e || !a) return null;
+    const f = faultOf(a);
+    return { ...e, anim: a.id, duration: a.duration, concentric: a.concentric, conText: e.concentric, machine: a.machine?.label ?? null,
+      props: a.props.map((p) => p.kind), fault: { label: f.label, risk: f.risk ?? [] } };
   },
   anims: animations.map((a) => a.id),
   mount(el: HTMLElement, exId: string, tech = true, opts: Opts = {}) {

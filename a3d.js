@@ -16,7 +16,7 @@ function a3dOf(id,a){return A3D_MAP[id]||A3D_MAP[a]||null}
  const ok=(()=>{try{const c=document.createElement("canvas");return !!(window.WebGLRenderingContext&&(c.getContext("webgl2")||c.getContext("webgl")))}catch(e){return false}})();
  if(!ok){window.A3D_OFF=true;return}
  let eng=null,loading=null;
- const load=()=>eng?Promise.resolve(eng):loading||(loading=new Promise((res,rej)=>{const s=document.createElement("script");s.src="atlas3d/atlas3d.js?v=9";
+ const load=()=>eng?Promise.resolve(eng):loading||(loading=new Promise((res,rej)=>{const s=document.createElement("script");s.src="atlas3d/atlas3d.js?v=12";
   s.onload=()=>window.A3D_ENGINE?res(eng=window.A3D_ENGINE):rej();s.onerror=rej;document.head.appendChild(s)}));
  /* Préchargement du moteur et du modèle dès que l'appli est au repos (le service worker les garde ensuite en cache). */
  const warm=()=>load().catch(()=>{});
@@ -28,14 +28,18 @@ function a3dOf(id,a){return A3D_MAP[id]||A3D_MAP[a]||null}
  window.a3dAnatomy=(el,roles,pick)=>load().then(E=>{el.innerHTML="";return anat=E.anatomy(el,roles,pick)});
  const fallback=el=>{const v=el.dataset.v;el.outerHTML=v?`<video class="anim anim-v${el.classList.contains("g-anim")?" g-anim":""}" data-src="renders/${v}.mp4?v=${v==="rowu"?2:1}" muted loop playsinline preload="none"></video>`:""};
  /* Emplacement au repos = même gabarit que le lecteur (scène + barre de boutons + crédit) : la hauteur ne change pas au montage, la page ne saute pas. */
- const idle=el=>{const t=(el.dataset.a3d||"")[0]!=="~";el.innerHTML=`<div class="a3d-box"><div class="a3d-idle">◐ Vue 3D</div><div class="a3d-ctl a3d-ghost">${["❚❚","×0,5","face","profil","dos","3/4","Muscles","✓✗"].concat(t?["Technique"]:[]).map(b=>`<button tabindex="-1">${b}</button>`).join("")}</div><div class="a3d-cred">Anatomie : BodyParts3D © DBCLS, CC BY 4.0 (modifié)</div></div>`};
+ const idle=el=>{el.innerHTML=`<div class="a3d-box a3d-bio"><div class="a3d-idle">◐ Bio-scan…</div><div class="a3d-biocap">◉ Bio-scan · touche pour la fiche complète</div></div>`};
  const off=el=>{const l=live.get(el);if(!l)return;live.delete(el);if(l.stop){try{l.stop()}catch(e){}}if(el.isConnected)idle(el)};
- const sync=el=>{const l=live.get(el);if(l&&l.stop&&l.stop.active)l.stop.active(vis.has(el)&&!document.hidden)};
+ let held=false;const sync=el=>{const l=live.get(el);if(l&&l.stop&&l.stop.active)l.stop.active(vis.has(el)&&!document.hidden&&!held)};
+ /* Fiche bio-scan ouverte par-dessus : les autres scènes se mettent en pause. */
+ window.a3dLoad=load;window.a3dHold=b=>{held=b;for(const el of live.keys())sync(el)};
  /* Trop de scènes : on libère d'abord celles qui sont loin de l'écran, les plus anciennes en premier. */
  const trim=()=>{if(live.size<=MAX)return;const c=[...live].filter(([el])=>!vis.has(el)).sort((a,b)=>(near.has(a[0])-near.has(b[0]))||a[1].seen-b[1].seen);
   while(live.size>MAX&&c.length)off(c.shift()[0])};
  const on=el=>{if(live.has(el)||!el.isConnected)return;const l={stop:null,seen:Date.now()};live.set(el,l);trim();
-  load().then(E=>{if(live.get(el)!==l||!el.isConnected)return;const x=el.dataset.a3d;l.stop=E.mount(el,x.replace("~",""),x[0]!=="~");
+  load().then(E=>{if(live.get(el)!==l||!el.isConnected)return;const x=el.dataset.a3d;/* Vue « bio-scan » : corps en verre qui tourne, muscles ciblés en orange ; un toucher ouvre la fiche complète (bioscan.js). */
+   el.innerHTML=`<div class="a3d-box a3d-bio"><div class="a3d-stage"></div><div class="a3d-biocap">◉ Bio-scan · touche pour la fiche complète</div></div>`;
+   const h=E.hud(el.querySelector(".a3d-stage"),x.replace("~",""),{});l.stop=()=>h.stop();l.stop.active=h.active;
    /* Premières images rendues même hors écran (shaders compilés), puis pause si la scène n'est pas visible. */
    setTimeout(()=>sync(el),700)}).catch(()=>{window.A3D_OFF=true;live.clear();document.querySelectorAll(".a3d").forEach(fallback)})};
  /* Zone large (une hauteur et demie d'écran au-dessus et au-dessous) : on monte en avance. Zone visible : on fait tourner le rendu. */

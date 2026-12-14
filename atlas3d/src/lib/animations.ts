@@ -16,7 +16,7 @@
 //              90 = prise neutre, paumes face à face ; 170 = pronation, prise « dessus » sur une barre)
 //  grip      : fermeture des doigts en degrés aux jointures (0 = main ouverte à plat, ~85 = main fermée sur une barre)
 
-export type JointName = "rootPitch" | "spine" | "neck" | "shFlex" | "shAbd" | "elbow" | "hipFlex" | "hipAbd" | "knee" | "ankle" | "shHor" | "pron" | "grip" | "twist" | "lean" | "shrug";
+export type JointName = "rootPitch" | "spine" | "neck" | "shFlex" | "shAbd" | "elbow" | "hipFlex" | "hipAbd" | "knee" | "ankle" | "shHor" | "pron" | "grip" | "twist" | "lean" | "shrug" | "shRot";
 /** Valeurs communes aux deux côtés ; « shFlex_1 » (etc.) surcharge un seul côté (0 = côté x négatif, 1 = x positif). */
 export type Pose = Partial<Record<JointName | `${JointName}_0` | `${JointName}_1`, number>>;
 
@@ -487,6 +487,19 @@ animations.push(
     { ...stand, ...hold(90), rootPitch: -6, hipFlex: -2, knee: 10, ankle: 4, shFlex: 92, shAbd: 4, elbow: 4 },
     { ...stand, ...hold(90), rootPitch: -6, hipFlex: -2, knee: 10, ankle: 4, shFlex: 92, shHor: 88, shAbd: 4, elbow: 105 },
     [0, 0.5], [ROPE]),
+  {
+    // Rotation externe à la poulie, bras droit du mannequin (côté 1), poulie à hauteur du coude du côté opposé.
+    // Tempo 2 s ouverture, 1 s maintien, 3 s retour.
+    id: "cableextrot", name: "Rotation externe à la poulie", duration: 6, anchor: "feet", anchorTarget: [0, 0, 0],
+    camTarget: [0, 1.05, 0],
+    keys: [
+      { t: 0, pose: { ...stand, grip: 20, grip_1: 85, pron_1: 90, elbow_1: 90, shAbd_1: 3, shFlex_1: 0, shRot_1: -12 } },
+      { t: 1 / 3, pose: { ...stand, grip: 20, grip_1: 85, pron_1: 90, elbow_1: 90, shAbd_1: 3, shFlex_1: 0, shRot_1: 78 } },
+      { t: 0.5, pose: { ...stand, grip: 20, grip_1: 85, pron_1: 90, elbow_1: 90, shAbd_1: 3, shFlex_1: 0, shRot_1: 78 } },
+      { t: 1, pose: { ...stand, grip: 20, grip_1: 85, pron_1: 90, elbow_1: 90, shAbd_1: 3, shFlex_1: 0, shRot_1: -12 } },
+    ],
+    concentric: [0, 1 / 3], props: [{ kind: "handles", attach: "hand1" }],
+  },
   rep("reardeltfly", "Oiseau haltères buste penché", 2.6, { anchor: "feet", anchorTarget: [0, 0, 0] },
     { ...stand, ...hold(90), ...hinge(72, 22), shFlex: 74, shAbd: 6, elbow: 16 },
     { ...stand, ...hold(90), ...hinge(72, 22), shFlex: 74, shHor: 86, shAbd: 6, elbow: 16 },
@@ -699,6 +712,7 @@ const MACHINES: Record<string, MachineSpec> = {
   leanabduction: { label: "Machine abducteurs, buste penché", stacks: [SIDE], levers: [{ pivot: [-0.08, 0.37, 0.12], to: "shin0" }, { pivot: [0.08, 0.37, 0.12], to: "shin1" }] },
   seatedcalf: { label: "Mollets assis (seated calf)", frame: [{ pos: [0, 0.03, 0.6], size: [0.5, 0.06, 0.22], pad: true }] },
   hacksquat: { kind: "hack", label: "Hack squat — rails à 45°" },
+  cableextrot: { label: "Poulie réglée à hauteur du coude, poignée", stacks: [[-0.75, 0, 0.12]], cables: [{ from: "hand1", via: [-0.66, 1.02, 0.12] }] },
 };
 for (const a of animations) {
   const m = MACHINES[a.id];
@@ -719,7 +733,7 @@ export function poseAt(anim: Animation, t: number): Required<Pose> {
   const a = keys[i];
   const b = keys[i + 1];
   const u = ease(Math.min(1, Math.max(0, (t - a.t) / (b.t - a.t || 1))));
-  const names: JointName[] = ["rootPitch", "spine", "neck", "shFlex", "shAbd", "elbow", "hipFlex", "hipAbd", "knee", "ankle", "shHor", "pron", "grip", "twist", "lean", "shrug"];
+  const names: JointName[] = ["rootPitch", "spine", "neck", "shFlex", "shAbd", "elbow", "hipFlex", "hipAbd", "knee", "ankle", "shHor", "pron", "grip", "twist", "lean", "shrug", "shRot"];
   const out = {} as Required<Pose>;
   for (const n of names) {
     const va = a.pose[n] ?? 0;
@@ -831,43 +845,45 @@ for (const a of animations) {
 
 // ───── Geste à éviter : la même animation, déformée par l'erreur la plus fréquente ─────
 /** d = écart ajouté au pic du mouvement (proportionnel à l'avancée), c = écart constant, amp = amplitude (1 = normale). */
-export interface Fault { label: string; d?: Pose; c?: Pose; amp?: number }
+/** risk = muscles mis en danger ou mal sollicités par l'erreur : affichés en rouge dans le bio-scan. */
+export interface Fault { label: string; d?: Pose; c?: Pose; amp?: number; risk?: string[] }
 const F = {
-  dos: { label: "Dos rond", d: { spine: 30, neck: 12 } },
-  genoux: { label: "Genoux qui rentrent", d: { hipAbd: -16 } },
-  elan: { label: "Élan du buste", d: { rootPitch: -16, hipFlex: -16, spine: -6 } },
-  hausse: { label: "Épaules qui montent", d: { shrug: 4.5 } },
-  creux: { label: "Bassin qui s'affaisse", c: { spine: -12, hipFlex: -18 } },
-  coudesOuv: { label: "Coudes trop ouverts", d: { shAbd: 26 } },
-  coudesAv: { label: "Coudes qui avancent", d: { shFlex: 38 } },
-  cambre: { label: "Dos trop cambré", c: { spine: -16 } },
-  cambreHaut: { label: "Cambrer en haut au lieu de serrer", d: { spine: -24 } },
-  nuque: { label: "Tirer sur la nuque", d: { neck: 32 } },
+  dos: { label: "Dos rond", d: { spine: 30, neck: 12 }, risk: ["erecteurs-rachis"] },
+  genoux: { label: "Genoux qui rentrent", d: { hipAbd: -16 }, risk: ["moyen-fessier", "vaste-medial"] },
+  elan: { label: "Élan du buste", d: { rootPitch: -16, hipFlex: -16, spine: -6 }, risk: ["erecteurs-rachis"] },
+  hausse: { label: "Épaules qui montent", d: { shrug: 4.5 }, risk: ["trapeze"] },
+  creux: { label: "Bassin qui s'affaisse", c: { spine: -12, hipFlex: -18 }, risk: ["erecteurs-rachis", "grand-droit"] },
+  coudesOuv: { label: "Coudes trop ouverts", d: { shAbd: 26 }, risk: ["deltoide-anterieur", "supra-epineux"] },
+  coudesAv: { label: "Coudes qui avancent", d: { shFlex: 38 }, risk: ["deltoide-anterieur"] },
+  cambre: { label: "Dos trop cambré", c: { spine: -16 }, risk: ["erecteurs-rachis"] },
+  cambreHaut: { label: "Cambrer en haut au lieu de serrer", d: { spine: -24 }, risk: ["erecteurs-rachis"] },
+  nuque: { label: "Tirer sur la nuque", d: { neck: 32 }, risk: ["sterno-cleido-mastoidien"] },
   demi: { label: "Demi-amplitude", amp: 0.45 },
-  tropBas: { label: "Descendre trop bas", amp: 1.3 },
+  tropBas: { label: "Descendre trop bas", amp: 1.3, risk: ["deltoide-anterieur"] },
 } satisfies Record<string, Fault>;
 export const faults: Record<string, Fault> = {
   squat: F.genoux, airsquat: F.genoux, hacksquat: F.genoux, sumosquat: F.genoux, bulgarian: F.genoux, lunges: F.genoux, stepup: F.genoux,
-  gobletsquat: F.dos, deadlift: F.dos, rdl: F.dos, dbrdl: F.dos, barbellrow: F.dos, kbswing: F.dos, reardeltfly: F.dos, russiantwist: { label: "Dos rond", c: { spine: 22 } },
-  legpress: { kind: "legpress", label: "Bassin qui décolle en bas", d: { spine: 22 } },
-  onearmrow: { label: "Tourner le buste pour tirer", d: { twist: 28 } },
+  gobletsquat: F.dos, deadlift: F.dos, rdl: F.dos, dbrdl: F.dos, barbellrow: F.dos, kbswing: F.dos, reardeltfly: F.dos, russiantwist: { label: "Dos rond", c: { spine: 22 }, risk: ["erecteurs-rachis"] },
+  legpress: { kind: "legpress", label: "Bassin qui décolle en bas", d: { spine: 22 }, risk: ["erecteurs-rachis"] },
+  onearmrow: { label: "Tourner le buste pour tirer", d: { twist: 28 }, risk: ["oblique-externe", "erecteurs-rachis"] },
   bench: F.coudesOuv, dbbench: F.coudesOuv, inclinepress: F.coudesOuv, smithincline: F.coudesOuv, chestpress: F.coudesOuv,
-  pushup: F.creux, declinepushup: F.creux, plank: F.creux, invertedrow: { label: "Bassin qui tombe", c: { hipFlex: 24, spine: 8 } },
-  dbfly: { label: "Bras trop tendus", c: { elbow: -14 } }, pecdeck: F.hausse, cablefly: F.hausse,
+  pushup: F.creux, declinepushup: F.creux, plank: F.creux, invertedrow: { label: "Bassin qui tombe", c: { hipFlex: 24, spine: 8 }, risk: ["grand-fessier", "grand-droit"] },
+  dbfly: { label: "Bras trop tendus", c: { elbow: -14 }, risk: ["biceps-brachial", "deltoide-anterieur"] }, pecdeck: F.hausse, cablefly: F.hausse,
   curl: F.elan, hammercurl: F.elan, bagcurl: F.elan, cablecurlback: F.elan, ropehammer: F.elan, inclinecurl: F.coudesAv, preachercurl: F.demi,
-  pushdown: { label: "Coudes qui bougent", d: { shFlex: 32 } }, onearmpushdown: { label: "Coudes qui bougent", d: { shFlex: 32 } },
+  pushdown: { label: "Coudes qui bougent", d: { shFlex: 32 }, risk: ["deltoide-anterieur", "grand-dorsal"] }, onearmpushdown: { label: "Coudes qui bougent", d: { shFlex: 32 }, risk: ["deltoide-anterieur", "grand-dorsal"] },
   overheadcable: F.coudesOuv, dbextension: F.coudesOuv, tricepsmachine: F.demi,
   dips: F.tropBas, benchdips: F.tropBas, pullup: F.demi, pikepushup: F.demi, hspu: F.demi, muscleup: F.demi,
-  pulldown: { kind: "pulldown", label: "Se jeter en arrière", d: { rootPitch: -22, hipFlex: -22 } }, seatedrow: { label: "Balancer le buste", d: { rootPitch: -20, hipFlex: -20 } },
+  pulldown: { kind: "pulldown", label: "Se jeter en arrière", d: { rootPitch: -22, hipFlex: -22 }, risk: ["erecteurs-rachis"] }, seatedrow: { label: "Balancer le buste", d: { rootPitch: -20, hipFlex: -20 }, risk: ["erecteurs-rachis"] },
   chestrow: F.hausse, widerow: F.hausse, facepull: F.hausse, reversefly: F.hausse, ytw: F.hausse,
   shoulderpress: F.cambre, shoulderpressseated: F.cambre, dbshoulderpress: F.cambre,
-  lateralraise: { label: "Élan et épaules qui montent", d: { rootPitch: -10, hipFlex: -10, knee: 10, shrug: 4 } }, cablelateral: F.hausse, lateralraisemachine: F.hausse, leanabduction: F.hausse,
-  hipthrust: F.cambreHaut, singlebridge: F.cambreHaut, backext: { label: "Hyperextension en haut", d: { spine: -24, neck: -15 } }, cablekickback: { label: "Cambrer le dos", d: { spine: -22 } },
-  legext: F.demi, seatedlegcurl: F.demi, lyinglegcurl: { label: "Bassin qui décolle", d: { hipFlex: 22 } }, nordic: { label: "Hanches pliées", c: { hipFlex: 35 } },
+  lateralraise: { label: "Élan et épaules qui montent", d: { rootPitch: -10, hipFlex: -10, knee: 10, shrug: 4 }, risk: ["trapeze", "erecteurs-rachis"] }, cablelateral: F.hausse, lateralraisemachine: F.hausse, leanabduction: F.hausse,
+  hipthrust: F.cambreHaut, singlebridge: F.cambreHaut, backext: { label: "Hyperextension en haut", d: { spine: -24, neck: -15 }, risk: ["erecteurs-rachis"] }, cablekickback: { label: "Cambrer le dos", d: { spine: -22 }, risk: ["erecteurs-rachis"] },
+  legext: F.demi, seatedlegcurl: F.demi, lyinglegcurl: { label: "Bassin qui décolle", d: { hipFlex: 22 }, risk: ["erecteurs-rachis", "ilio-psoas"] }, nordic: { label: "Hanches pliées", c: { hipFlex: 35 }, risk: ["grand-fessier"] },
   calfraise: F.demi, seatedcalf: F.demi, hipabduction: F.demi, hipadduction: F.demi, shrug: F.demi,
-  abcrunch: F.nuque, cablecrunch: F.nuque, heeltaps: F.nuque, suitcasecrunch: F.nuque, superman: { label: "Nuque cassée vers l'arrière", d: { neck: -28 } },
-  legraise: { label: "Bas du dos qui décolle", c: { spine: -14 } }, deadbug: { label: "Bas du dos qui décolle", c: { spine: -14 } },
-  hangingraise: { label: "Balancer le corps", d: { rootPitch: -16 } },
+  abcrunch: F.nuque, cablecrunch: F.nuque, heeltaps: F.nuque, suitcasecrunch: F.nuque, superman: { label: "Nuque cassée vers l'arrière", d: { neck: -28 }, risk: ["sterno-cleido-mastoidien"] },
+  legraise: { label: "Bas du dos qui décolle", c: { spine: -14 }, risk: ["erecteurs-rachis", "ilio-psoas"] }, deadbug: { label: "Bas du dos qui décolle", c: { spine: -14 }, risk: ["erecteurs-rachis"] },
+  hangingraise: { label: "Balancer le corps", d: { rootPitch: -16 }, risk: ["erecteurs-rachis", "ilio-psoas"] },
+  cableextrot: { label: "Coude qui décolle du corps", d: { shAbd_1: 32 }, risk: ["deltoide-moyen", "supra-epineux"] },
 };
 export const faultOf = (anim: Animation): Fault => faults[anim.id] ?? F.demi;
 
