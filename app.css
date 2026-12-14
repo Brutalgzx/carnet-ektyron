@@ -172,6 +172,8 @@ body.g-on{overflow:hidden}
 .g-segs i.ok{background:var(--good)} .g-segs i.now{background:var(--pink);box-shadow:0 0 8px var(--pink)}
 .g-name{font:800 30px/1.05 var(--display);letter-spacing:-.6px;margin:0}
 .g-anim{max-height:30vh;object-fit:contain}
+/* Séance : la vue 3D n'est pas plafonnée (sinon le bas de la scène est rogné) ; la scène elle-même est plus basse. */
+.a3d.g-anim{max-height:none}.a3d.g-anim .a3d-stage,.a3d.g-anim .a3d-idle{height:min(36vh,320px);height:min(36svh,320px)}
 .g-goal{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--muted)} .g-goal b{color:var(--ink)}
 .g-up{font-size:13px;font-weight:600;color:var(--good);background:var(--card);border:1px solid var(--good);border-radius:12px;padding:8px 10px}
 .g-step{display:grid;grid-template-columns:60px 56px 1fr 56px;gap:8px;align-items:center}
