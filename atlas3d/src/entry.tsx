@@ -264,7 +264,7 @@ function HudScene({ anim, roles, bus }: { anim: (typeof animations)[number]; rol
     }
     bus.onFrame({ t: timeRef.current, pts });
   });
-  const target = anim.camTarget ?? (anim.anchor === "hands" ? TARGET_HANDS : TARGET_BODY);
+  const target = anim.camTarget ?? (anim.anchor === "hands" ? TARGET_HANDS : anim.anchor === "floor" ? ([0, 0.42, 0] as [number, number, number]) : TARGET_BODY);
   // Caméra : même angle pour tous, reculée pour les grosses machines.
   useEffect(() => {
     const k = 1.08 * (anim.camDist ?? 1);

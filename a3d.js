@@ -9,14 +9,16 @@ const A3D_MAP={dbinc:"incline-dumbbell-press",benchx:"bench-press",
  hack:"hack-squat",smsq:"smith-squat",press:"leg-press",squatpdc:"bodyweight-squat",lext:"leg-extension",lcurl1:"seated-leg-curl",lcurl2:"lying-leg-curl",
  hipt:"hip-thrust-barbell",moll:"calf-raise-machine",bext:"back-extension",
  abd:"hip-abductor",gain:"plank",
- dbfly:"ek-dbfly",dch:"ek-dch",incl:"ek-incl",pompesd:"ek-pompesd",dips:"ek-dips",rowu:"ek-rowu",rowm:"ek-rowm",rowc:"ek-rowc",tlarg:"ek-tlarg",rfly:"ek-rfly",facep:"ek-facep",oiseau:"ek-oiseau",ytw:"ek-ytw",dmil:"ek-dmil",elat:"ek-elat",pike:"ek-pike",shrug:"ek-shrug",cpou:"ek-cpou",curlh:"ek-curlh",mart:"ek-mart",marth:"ek-marth",curlpdc:"ek-curlpdc",tri1:"ek-tri1",ovh:"ek-ovh",extd:"ek-extd",dipsbanc:"ek-dipsbanc",gobsq:"ek-gobsq",sumosq:"ek-sumosq",bulg:"ek-bulg",fentes:"ek-fentes",stepup:"ek-stepup",rdl:"ek-rdl",rdlx:"ek-rdlx",nordic:"ek-nordic",pont:"ek-pont",kick:"ek-kick",addab:"ek-addab",abdp:"ek-abdp",moll2:"ek-moll2",crun:"ek-crun",releve:"ek-releve",hlr:"ek-hlr",deadbug:"ek-deadbug",heeltap:"ek-heeltap",rtwist:"ek-rtwist",suitc:"ek-suitc",superman:"ek-superman"};
+ dbfly:"ek-dbfly",dch:"ek-dch",incl:"ek-incl",pompesd:"ek-pompesd",dips:"ek-dips",rowu:"ek-rowu",rowm:"ek-rowm",rowc:"ek-rowc",tlarg:"ek-tlarg",rfly:"ek-rfly",facep:"ek-facep",oiseau:"ek-oiseau",ytw:"ek-ytw",dmil:"ek-dmil",elat:"ek-elat",pike:"ek-pike",shrug:"ek-shrug",cpou:"ek-cpou",curlh:"ek-curlh",mart:"ek-mart",marth:"ek-marth",curlpdc:"ek-curlpdc",tri1:"ek-tri1",ovh:"ek-ovh",extd:"ek-extd",dipsbanc:"ek-dipsbanc",gobsq:"ek-gobsq",sumosq:"ek-sumosq",bulg:"ek-bulg",fentes:"ek-fentes",stepup:"ek-stepup",rdl:"ek-rdl",rdlx:"ek-rdlx",nordic:"ek-nordic",pont:"ek-pont",kick:"ek-kick",addab:"ek-addab",abdp:"ek-abdp",moll2:"ek-moll2",crun:"ek-crun",releve:"ek-releve",hlr:"ek-hlr",deadbug:"ek-deadbug",heeltap:"ek-heeltap",rtwist:"ek-rtwist",suitc:"ek-suitc",superman:"ek-superman",
+ /* Échauffement et étirements (prep.js) */
+ w_card:"ek-w_card",w_cerc:"ek-w_cerc",w_dislo:"ek-w_dislo",w_band:"ek-w_band",w_thor:"ek-w_thor",w_cat:"ek-w_cat",w_wrist:"ek-w_wrist",w_swing:"ek-w_swing",w_lat:"ek-w_lat",w_pont:"ek-w_pont",s_pec:"ek-s_pec",s_lat:"ek-s_lat",s_child:"ek-s_child",s_cross:"ek-s_cross",s_hands:"ek-s_hands",s_bic:"ek-s_bic",s_tri:"ek-s_tri",s_quad:"ek-s_quad",s_hip:"ek-s_hip",s_ham:"ek-s_ham",s_pig:"ek-s_pig",s_but:"ek-s_but",s_calf:"ek-s_calf",s_cobra:"ek-s_cobra",s_knee:"ek-s_knee",w_plank:"plank"};
 /* « ~ » = mouvement proche mais pas identique : on montre l'animation sans la fiche technique d'Atlas. */
 function a3dOf(id,a){return A3D_MAP[id]||A3D_MAP[a]||null}
 (function(){
  const ok=(()=>{try{const c=document.createElement("canvas");return !!(window.WebGLRenderingContext&&(c.getContext("webgl2")||c.getContext("webgl")))}catch(e){return false}})();
  if(!ok){window.A3D_OFF=true;return}
  let eng=null,loading=null;
- const load=()=>eng?Promise.resolve(eng):loading||(loading=new Promise((res,rej)=>{const s=document.createElement("script");s.src="atlas3d/atlas3d.js?v=14";
+ const load=()=>eng?Promise.resolve(eng):loading||(loading=new Promise((res,rej)=>{const s=document.createElement("script");s.src="atlas3d/atlas3d.js?v=15";
   s.onload=()=>window.A3D_ENGINE?res(eng=window.A3D_ENGINE):rej();s.onerror=rej;document.head.appendChild(s)}));
  /* Préchargement du moteur et du modèle dès que l'appli est au repos (le service worker les garde ensuite en cache). */
  const warm=()=>load().catch(()=>{});

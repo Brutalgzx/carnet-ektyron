@@ -656,8 +656,118 @@ animations.push(
     [0, 0.5], [DB]),
 );
 
+// ───── Échauffement et étirements (prep.js : ids « w_… » et « s_… ») ─────
+// « floor » : le point le plus bas du corps est posé au sol (à genoux, assis, allongé).
+const FL = { anchor: "floor" as const, anchorTarget: [0, 0, 0] as [number, number, number] };
+const QUAD: Pose = { ...stand, rootPitch: 78, hipFlex: 78, knee: 92, ankle: -40, shFlex: 78, shAbd: 8, elbow: 0, neck: -12, grip: 0 }; // à quatre pattes
+const WALL = (z: number, x = 0, w = 1.4): MachineSpec => ({ label: "Mur", frame: [{ pos: [x, 1.1, z], size: [w, 2.2, 0.06] }] });
+const POST = (x: number, z: number, h = 1.1): MachineSpec => ({ label: "Support", frame: [{ pos: [x, h / 2, z], size: [0.07, h, 0.07] }] });
+/** Étirement tenu : la position s'approfondit doucement à l'expiration puis relâche un peu. */
+const hold4 = (id: string, name: string, place: Pick<Animation, "anchor" | "anchorTarget" | "rootPos">, a: Pose, b: Pose, props: Prop[] = [], extra: Partial<Animation> = {}): Animation =>
+  ({ ...rep(id, name, 5, place, a, b, null, props), ...extra });
+
+animations.push(
+  // Cardio léger : marche rapide sur place (vélo, rameur ou tapis dans la salle).
+  {
+    id: "w_card", name: "Cardio léger", duration: 1.4, ...FL, concentric: null, props: [],
+    keys: [
+      { t: 0, pose: { ...stand, hipFlex_0: 38, knee_0: 60, ankle_0: 0, hipFlex_1: -8, knee_1: 8, shFlex_0: -28, shFlex_1: 32, elbow: 85, grip: 50 } },
+      { t: 0.5, pose: { ...stand, hipFlex_1: 38, knee_1: 60, ankle_1: 0, hipFlex_0: -8, knee_0: 8, shFlex_1: -28, shFlex_0: 32, elbow: 85, grip: 50 } },
+      { t: 1, pose: { ...stand, hipFlex_0: 38, knee_0: 60, ankle_0: 0, hipFlex_1: -8, knee_1: 8, shFlex_0: -28, shFlex_1: 32, elbow: 85, grip: 50 } },
+    ],
+  },
+  {
+    id: "w_cerc", name: "Cercles de bras", duration: 2, anchor: "feet", anchorTarget: [0, 0, 0], concentric: null, props: [],
+    keys: [0, 0.25, 0.5, 0.75, 1].map((t) => ({ t, pose: { ...stand, shAbd: 88 + 14 * Math.sin(t * 2 * Math.PI), shFlex: 16 * Math.cos(t * 2 * Math.PI), elbow: 4, grip: 10 } })),
+  },
+  rep("w_dislo", "Passages d'épaules au bâton", 4, { anchor: "feet", anchorTarget: [0, 0, 0] },
+    { ...stand, ...hold(165), shFlex: 12, shAbd: 38, elbow: 0 },
+    { ...stand, ...hold(165), shFlex: 205, shAbd: 42, elbow: 0 },
+    [0, 0.5], [{ kind: "barbell", attach: "hands", size: [1.5, 0.025, 0.025] }], undefined, { t: 0.25, pose: { ...stand, ...hold(165), shFlex: 170, shAbd: 40, elbow: 0 } }),
+  rep("w_band", "Écartés à l'élastique", 2.4, { anchor: "feet", anchorTarget: [0, 0, 0] },
+    { ...stand, ...hold(165), shFlex: 90, shAbd: 4, shHor: 0, elbow: 4 },
+    { ...stand, ...hold(165), shFlex: 90, shAbd: 4, shHor: 82, elbow: 4 },
+    [0, 0.5], [{ kind: "handles", attach: "hands" }]),
+  rep("w_thor", "Ouvertures thoraciques", 3, FL,
+    { ...QUAD, shFlex_1: 150, shAbd_1: 70, elbow_1: 145, twist: -10 },
+    { ...QUAD, shFlex_1: 150, shAbd_1: 95, elbow_1: 145, twist: 48, neck: -20 },
+    [0, 0.5], [MAT]),
+  rep("w_cat", "Chat-vache", 4, FL,
+    { ...QUAD, spine: -22, neck: -28 },
+    { ...QUAD, spine: 28, neck: 22 },
+    [0, 0.5], [MAT]),
+  {
+    id: "w_wrist", name: "Rotations poignets et coudes", duration: 2, anchor: "feet", anchorTarget: [0, 0, 0], concentric: null, props: [],
+    keys: [
+      { t: 0, pose: { ...stand, shFlex: 40, shAbd: 10, elbow: 95, pron: 10, grip: 45 } },
+      { t: 0.5, pose: { ...stand, shFlex: 40, shAbd: 10, elbow: 70, pron: 170, grip: 45 } },
+      { t: 1, pose: { ...stand, shFlex: 40, shAbd: 10, elbow: 95, pron: 10, grip: 45 } },
+    ],
+  },
+  { ...rep("w_swing", "Balancements de jambe avant-arrière", 1.8, { anchor: "foot0", anchorTarget: [-0.1, 0, 0] },
+    { ...stand, hipFlex_1: -28, knee_1: 6, ankle_1: -10, shAbd_0: 62, elbow_0: 10, shAbd_1: 24 },
+    { ...stand, hipFlex_1: 62, knee_1: 6, ankle_1: 10, shAbd_0: 62, elbow_0: 10, shAbd_1: 24 },
+    [0, 0.5], []), machine: POST(-0.72, 0, 1.0) },
+  { ...rep("w_lat", "Balancements de jambe latéraux", 1.8, { anchor: "foot0", anchorTarget: [-0.1, 0, 0] },
+    { ...stand, rootPitch: 8, hipFlex_1: 18, hipAbd_1: -28, knee_1: 6, shFlex: 62, shAbd: 4, elbow: 20 },
+    { ...stand, rootPitch: 8, hipFlex_1: 18, hipAbd_1: 42, knee_1: 6, shFlex: 62, shAbd: 4, elbow: 20 },
+    [0, 0.5], []), machine: POST(0, 0.6, 1.3) },
+  rep("w_pont", "Pont fessier", 2.6, { anchor: "feet", anchorTarget: [0, 0, 0.25] },
+    { ...FLOOR, hipFlex: 45, knee: 110, ankle: -25, shFlex: 0, shAbd: 20 },
+    { ...FLOOR, rootPitch: -112, hipFlex: 0, knee: 100, ankle: -9, shFlex: -20, shAbd: 20 },
+    [0, 0.5], [MAT]),
+
+  // Étirements : position tenue, souffle lent.
+  { ...hold4("s_pec", "Pecs contre un mur", { anchor: "feet", anchorTarget: [0, 0, 0] },
+    { ...stand, shAbd_1: 90, elbow_1: 90, shRot_1: 85, shHor_1: 8, twist: -8 },
+    { ...stand, shAbd_1: 90, elbow_1: 90, shRot_1: 85, shHor_1: 22, twist: -26 }), machine: WALL(0.1, 0.75, 0.9) },
+  { ...hold4("s_lat", "Dorsaux bras tendus", { anchor: "feet", anchorTarget: [0, 0, -0.1] },
+    { ...stand, ...hold(90), rootPitch: 80, hipFlex: 84, knee: 18, ankle: 9, shFlex: 172, shAbd: 4, elbow: 2, lean: 6 },
+    { ...stand, ...hold(90), rootPitch: 86, hipFlex: 94, knee: 22, ankle: 11, shFlex: 176, shAbd: 4, elbow: 2, lean: 16 }), machine: POST(0, 0.95, 1.2) },
+  hold4("s_child", "Posture de l'enfant", FL,
+    { ...stand, rootPitch: 84, hipFlex: 164, knee: 152, ankle: -45, shFlex: 168, shAbd: 12, elbow: 4, neck: 10, grip: 0 },
+    { ...stand, rootPitch: 90, hipFlex: 172, knee: 156, ankle: -45, shFlex: 172, shAbd: 12, elbow: 4, neck: 14, grip: 0 }, [MAT]),
+  hold4("s_cross", "Bras croisé devant la poitrine", { anchor: "feet", anchorTarget: [0, 0, 0] },
+    { ...stand, shFlex_1: 88, shHor_1: -38, elbow_1: 4, shFlex_0: 70, shHor_0: -20, elbow_0: 105, twist: 4 },
+    { ...stand, shFlex_1: 88, shHor_1: -55, elbow_1: 4, shFlex_0: 72, shHor_0: -28, elbow_0: 120, twist: 8 }),
+  hold4("s_hands", "Mains jointes derrière le dos", { anchor: "feet", anchorTarget: [0, 0, 0] },
+    { ...stand, ...hold(90), shFlex: -30, shAbd: 6, elbow: 2, spine: -4, neck: -4 },
+    { ...stand, ...hold(90), shFlex: -52, shAbd: 4, elbow: 2, spine: -10, neck: -8 }),
+  { ...hold4("s_bic", "Biceps contre un mur", { anchor: "feet", anchorTarget: [0, 0, 0] },
+    { ...stand, shAbd_1: 80, shHor_1: 18, elbow_1: 2, pron_1: 165, grip_1: 0, twist: -8 },
+    { ...stand, shAbd_1: 80, shHor_1: 30, elbow_1: 2, pron_1: 165, grip_1: 0, twist: -24 }), machine: WALL(-0.22, 0.75, 0.9) },
+  hold4("s_tri", "Triceps derrière la tête", { anchor: "feet", anchorTarget: [0, 0, 0] },
+    { ...stand, shFlex_1: 165, shAbd_1: 12, elbow_1: 145, shFlex_0: 140, shHor_0: -30, elbow_0: 120 },
+    { ...stand, shFlex_1: 172, shAbd_1: 10, elbow_1: 152, shFlex_0: 146, shHor_0: -36, elbow_0: 125 }),
+  hold4("s_quad", "Quadriceps debout", { anchor: "foot0", anchorTarget: [-0.1, 0, 0] },
+    { ...stand, hipFlex_1: -4, knee_1: 145, ankle_1: -30, shFlex_1: -30, shAbd_1: 10, elbow_1: 25, shAbd_0: 40, elbow_0: 10 },
+    { ...stand, hipFlex_1: -14, knee_1: 150, ankle_1: -30, shFlex_1: -36, shAbd_1: 10, elbow_1: 25, shAbd_0: 40, elbow_0: 10, rootPitch: -3 }),
+  hold4("s_hip", "Fente basse (avant de hanche)", FL,
+    { ...stand, rootPitch: 2, hipFlex_0: 92, knee_0: 95, ankle_0: 5, hipFlex_1: -14, knee_1: 82, ankle_1: -40, shFlex: 20, elbow: 40 },
+    { ...stand, rootPitch: -4, hipFlex_0: 100, knee_0: 105, ankle_0: 12, hipFlex_1: -30, knee_1: 70, ankle_1: -40, shFlex: 20, elbow: 40 }, [MAT]),
+  { ...hold4("s_ham", "Ischios jambe tendue", { anchor: "foot0", anchorTarget: [-0.1, 0, 0] },
+    { ...stand, rootPitch: 22, hipFlex_0: 22, hipFlex_1: 82, knee_1: 0, ankle_1: 12, shFlex: 40, elbow: 10 },
+    { ...stand, rootPitch: 38, hipFlex_0: 38, hipFlex_1: 96, knee_1: 0, ankle_1: 12, shFlex: 55, elbow: 10 },
+    [{ kind: "bench", position: [0.1, 0.22, 0.72], size: [0.4, 0.44, 0.45] }]) },
+  hold4("s_pig", "Pigeon", FL,
+    { ...stand, rootPitch: 30, hipFlex_0: 110, hipAbd_0: 30, knee_0: 120, ankle_0: -20, hipFlex_1: -60, knee_1: 4, ankle_1: -50, shFlex: 30, shAbd: 14, elbow: 6, grip: 0 },
+    { ...stand, rootPitch: 50, hipFlex_0: 128, hipAbd_0: 30, knee_0: 124, ankle_0: -20, hipFlex_1: -40, knee_1: 4, ankle_1: -50, shFlex: 52, shAbd: 14, elbow: 6, grip: 0 }, [MAT]),
+  hold4("s_but", "Papillon assis", FL,
+    { ...stand, rootPitch: -4, hipFlex: 82, hipAbd: 52, knee: 140, ankle: -10, shFlex: 50, shAbd: 6, elbow: 30, grip: 40 },
+    { ...stand, rootPitch: 10, spine: 6, hipFlex: 92, hipAbd: 64, knee: 142, ankle: -10, shFlex: 58, shAbd: 6, elbow: 34, grip: 40 }, [MAT]),
+  { ...hold4("s_calf", "Mollet contre un mur", { anchor: "foot1", anchorTarget: [0.1, 0, -0.35] },
+    { ...stand, rootPitch: 14, hipFlex_0: 36, knee_0: 40, ankle_0: 10, hipFlex_1: -18, knee_1: 0, ankle_1: 26, shFlex: 82, shAbd: 10, elbow: 18, grip: 0 },
+    { ...stand, rootPitch: 20, hipFlex_0: 44, knee_0: 48, ankle_0: 14, hipFlex_1: -22, knee_1: 0, ankle_1: 32, shFlex: 86, shAbd: 10, elbow: 26, grip: 0 }), machine: WALL(0.62) },
+  hold4("s_cobra", "Cobra", FL,
+    { ...PRONE, spine: -28, neck: -10, shFlex: 52, shAbd: 18, elbow: 30, grip: 0 },
+    { ...PRONE, spine: -40, neck: -14, shFlex: 46, shAbd: 18, elbow: 12, grip: 0 }, [MAT]),
+  hold4("s_knee", "Genoux à la poitrine", FL,
+    { ...FLOOR, hipFlex: 118, knee: 125, ankle: -20, shFlex: 60, shAbd: 18, elbow: 90, grip: 60 },
+    { ...FLOOR, hipFlex: 130, knee: 132, ankle: -20, shFlex: 52, shAbd: 18, elbow: 100, grip: 60, neck: 6 }, [MAT]),
+);
+
 // Cadrage : corps bas (dips sur chaise) ou haut (debout sur le banc).
-const CAM: Record<string, [number, number, number]> = { benchdips: [0, 0.55, 0.15], stepup: [0, 1.1, 0.15], hacksquat: [0, 0.9, -0.6] };
+const CAM: Record<string, [number, number, number]> = { w_pont: [0, 0.35, -0.2], s_lat: [0, 0.8, 0.2], s_ham: [0, 0.8, 0.2], benchdips: [0, 0.55, 0.15], stepup: [0, 1.1, 0.15], hacksquat: [0, 0.9, -0.6] };
 for (const a of animations) if (CAM[a.id]) a.camTarget = CAM[a.id];
 const CAMD: Record<string, number> = { hacksquat: 1.6, legpress: 1.2, smithincline: 1.15, pulldown: 1.25, lyinglegcurl: 1.15, cablefly: 1.3, seatedrow: 1.2, widerow: 1.2 };
 for (const a of animations) if (CAMD[a.id]) a.camDist = CAMD[a.id];
@@ -886,6 +996,21 @@ export const faults: Record<string, Fault> = {
   hangingraise: { label: "Balancer le corps", d: { rootPitch: -16 }, risk: ["erecteurs-rachis", "ilio-psoas"] },
   cableextrot: { label: "Coude qui décolle du corps", d: { shAbd_1: 32 }, risk: ["deltoide-moyen", "supra-epineux"] },
 };
+// Échauffement / étirements : l'erreur la plus fréquente de chaque mouvement.
+Object.assign(faults, {
+  w_card: F.hausse, w_cerc: F.hausse, w_band: F.hausse, w_dislo: { label: "Plier les bras pour passer", c: { elbow: 45 }, risk: ["deltoide-anterieur", "supra-epineux"] },
+  w_thor: { label: "Dos qui s'affaisse", c: { spine: -20 }, risk: ["erecteurs-rachis"] }, w_cat: { label: "Mouvement trop petit, trop rapide", amp: 0.35 },
+  w_wrist: F.demi, w_swing: { label: "Buste qui bascule", d: { rootPitch: 20, spine: 14 }, risk: ["erecteurs-rachis"] },
+  w_lat: { label: "Buste qui penche sur le côté", d: { lean: -20 }, risk: ["oblique-externe", "erecteurs-rachis"] }, w_pont: F.cambreHaut,
+  s_pec: { label: "Épaule qui monte", c: { shrug_1: 5 }, risk: ["trapeze"] }, s_lat: { label: "Dos rond", c: { spine: 26 }, risk: ["erecteurs-rachis"] },
+  s_child: { label: "Épaules crispées", c: { shrug: 5 }, risk: ["trapeze"] }, s_cross: { label: "Épaule qui monte", c: { shrug_1: 5 }, risk: ["trapeze"] },
+  s_hands: { label: "Buste penché en avant", c: { rootPitch: 24, hipFlex: 24 }, risk: ["erecteurs-rachis"] }, s_bic: { label: "Coude plié", c: { elbow_1: 45 }, risk: ["biceps-brachial"] },
+  s_tri: { label: "Tête poussée en avant", c: { neck: 26 }, risk: ["sterno-cleido-mastoidien"] }, s_quad: { label: "Dos cambré, genou qui part", c: { spine: -18, hipAbd_1: 16 }, risk: ["erecteurs-rachis"] },
+  s_hip: { label: "Dos trop cambré", c: { spine: -22 }, risk: ["erecteurs-rachis"] }, s_ham: { label: "Dos rond", c: { spine: 28, neck: 10 }, risk: ["erecteurs-rachis"] },
+  s_pig: { label: "Dos rond, buste affaissé", c: { spine: 26 }, risk: ["erecteurs-rachis"] }, s_but: { label: "Dos rond", c: { spine: 26 }, risk: ["erecteurs-rachis"] },
+  s_calf: { label: "Talon arrière qui décolle", c: { ankle_1: -28 }, risk: ["gastrocnemien", "soleaire"] }, s_cobra: { label: "Épaules aux oreilles", c: { shrug: 5 }, risk: ["trapeze"] },
+  s_knee: { label: "Tête qui décolle", c: { neck: 30 }, risk: ["sterno-cleido-mastoidien"] },
+});
 export const faultOf = (anim: Animation): Fault => faults[anim.id] ?? F.demi;
 
 const effortCache = new WeakMap<Animation, number[]>();
