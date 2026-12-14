@@ -304,3 +304,5 @@ nav.tabs button.live{color:var(--acc)} nav.tabs button.live svg{filter:drop-shad
 .a3d-bio:before{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;background:repeating-linear-gradient(0deg,rgba(63,224,208,.035) 0 1px,transparent 1px 3px)}
 .a3d-bio .a3d-idle{color:#3FE0D0;font:11px ui-monospace,Menlo,monospace;letter-spacing:.07em;text-transform:uppercase}
 .a3d-biocap{padding:8px;border-top:1px dashed rgba(63,224,208,.35);color:#3FE0D0;font:700 10.5px ui-monospace,Menlo,monospace;letter-spacing:.07em;text-transform:uppercase;text-align:center}
+.a3d{background:transparent;overflow:visible;border-radius:0}
+.a3d.g-anim .a3d-idle{height:540px}

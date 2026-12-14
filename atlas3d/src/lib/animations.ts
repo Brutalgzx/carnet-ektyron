@@ -50,7 +50,8 @@ export interface Animation {
   name: string;
   duration: number; // secondes pour une répétition complète à vitesse normale
   /** feet = milieu de la plante au sol ; toes = avant-pied (le talon peut monter) ; hands = mains sur la barre. */
-  anchor: "feet" | "toes" | "hands" | "foot0" | "foot1" | "hand0" | "hand1" | null;
+  anchor: "feet" | "toes" | "hands" | "foot0" | "foot1" | "hand0" | "hand1" | "floor" | null;
+  /** anchor « floor » : le point le plus bas (pieds, genoux, mains, coudes, bassin, tête) posé au sol, bassin centré sur anchorTarget (x, z). */
   anchorTarget?: [number, number, number];
   /** Point visé par la caméra (sinon : mains pour les suspensions, bassin sinon). */
   camTarget?: [number, number, number];

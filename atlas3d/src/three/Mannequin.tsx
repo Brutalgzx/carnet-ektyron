@@ -675,7 +675,16 @@ export default function Mannequin({ anim, timeRef, anatomy, roles, showProps = t
     r.root.updateMatrixWorld(true);
 
     // Ancrage : garder les pieds au sol ou les mains sur la barre.
-    if (anim.anchor) {
+    if (anim.anchor === "floor") {
+      // Au sol (à genoux, assis, allongé) : chaque point de contact a son épaisseur (genou, coude, bassin…).
+      const pts: [THREE.Object3D, number][] = [[r.sole[0], 0], [r.sole[1], 0], [r.kn[0], 0.055], [r.kn[1], 0.055], [r.hand[0], 0.03], [r.hand[1], 0.03],
+        [r.el[0], 0.045], [r.el[1], 0.045], [r.root, 0.1], [r.neck, 0.09], [r.an[0], 0.045], [r.an[1], 0.045]];
+      if (r.toes) pts.push([r.toes[0], 0.02], [r.toes[1], 0.02]);
+      let low = Infinity;
+      for (const [o, rad] of pts) { o.getWorldPosition(v1); low = Math.min(low, v1.y - rad); }
+      const tg = anim.anchorTarget ?? [0, 0, 0];
+      r.root.position.set(tg[0], -low + tg[1], tg[2]);
+    } else if (anim.anchor) {
       if (anim.anchor === "toes" && !r.toes)
         r.toes = r.sole.map((so) => {
           const o = new THREE.Object3D();

@@ -510,6 +510,6 @@ function tempoOf(v){return TEMPO[v]||(v.startsWith("s_")?TEMPO_T.etir:v.startsWi
 function vidOf(id,a){return VIDS.has(id)?id:VALIAS[id]||(VIDS.has(a)?a:VALIAS[a]||null)}
 function animTag(id,a,name,cls){const v=vidOf(id,a);cls=cls?" "+cls:"";
  const x=!window.A3D_OFF&&typeof a3dOf==="function"&&a3dOf(id,a);
- if(x)return `<div class="anim a3d${cls}" data-a3d="${x}" data-v="${v||""}" data-bio="${id}" data-bioa="${a||""}" role="button" aria-label="Animation 3D : ${name}"></div><div class="anim-cap">${v&&VMUS[v]?`<span class="anim-mus">${VMUS[v]}</span>`:""}<span class="anim-tmp">⏱ ${tempoOf(v||a||id)}</span></div>`;
+ if(x)return `<div class="anim a3d${cls}" data-a3d="${x}" data-v="${v||""}" data-ek="${id}" data-eka="${a||""}" role="img" aria-label="Animation 3D : ${name}"></div><div class="anim-cap">${v&&VMUS[v]?`<span class="anim-mus">${VMUS[v]}</span>`:""}<span class="anim-tmp">⏱ ${tempoOf(v||a||id)}</span></div>`;
  if(v)return `<video class="anim anim-v${cls}" data-src="renders/${v}.mp4?v=${v==="rowu"?2:1}" data-id="${a||""}" muted loop playsinline preload="none" aria-label="Animation : ${name}"></video><div class="anim-cap">${VMUS[v]?`<span class="anim-mus">${VMUS[v]}</span>`:""}<span class="anim-tmp">⏱ ${tempoOf(v)}</span></div>`;
  return ""}
