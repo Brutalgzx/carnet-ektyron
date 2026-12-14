@@ -200,6 +200,9 @@ window.bioScan=function(id,a){
  }).catch(()=>{if(cur===st)$("load").textContent="Bio-scan indisponible (3D)"});
  return true;
 };
-document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-bio]");if(!b)return;e.preventDefault();e.stopPropagation();bioScan(b.dataset.bio,b.dataset.bioa||"")},true);
+/* Un glissé (tourner) ou un pincement (zoomer) sur la vue n'ouvre pas la fiche : seulement un toucher court. */
+let pd=null,multi=false;document.addEventListener("pointerdown",e=>{if(pd&&e.pointerId!==pd.id)multi=true;else{pd={id:e.pointerId,x:e.clientX,y:e.clientY};multi=false}},true);
+document.addEventListener("pointerup",e=>{if(pd&&e.pointerId===pd.id){pd.moved=multi||Math.hypot(e.clientX-pd.x,e.clientY-pd.y)>10;pd.done=1}},true);
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-bio]");if(!b)return;if(pd&&pd.done&&pd.moved&&e.target.closest(".a3d")){pd=null;return}pd=null;e.preventDefault();e.stopPropagation();bioScan(b.dataset.bio,b.dataset.bioa||"")},true);
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&cur)close()});
 })();

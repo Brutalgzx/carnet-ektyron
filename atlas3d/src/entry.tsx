@@ -285,7 +285,7 @@ function HudScene({ anim, roles, bus }: { anim: (typeof animations)[number]; rol
         <ringGeometry args={[0.42, 0.45, 64]} />
         <meshBasicMaterial color="#3FE0D0" transparent opacity={0.6} />
       </mesh>
-      <OrbitControls makeDefault enablePan={false} enableZoom={false} autoRotate autoRotateSpeed={-0.9} target={target} minPolarAngle={0.9} maxPolarAngle={1.75} />
+      <OrbitControls makeDefault enablePan={false} enableZoom zoomSpeed={0.8} minDistance={0.9} maxDistance={6} autoRotate autoRotateSpeed={-0.9} target={target} minPolarAngle={0.9} maxPolarAngle={1.75} />
     </>
   );
 }

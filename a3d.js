@@ -16,7 +16,7 @@ function a3dOf(id,a){return A3D_MAP[id]||A3D_MAP[a]||null}
  const ok=(()=>{try{const c=document.createElement("canvas");return !!(window.WebGLRenderingContext&&(c.getContext("webgl2")||c.getContext("webgl")))}catch(e){return false}})();
  if(!ok){window.A3D_OFF=true;return}
  let eng=null,loading=null;
- const load=()=>eng?Promise.resolve(eng):loading||(loading=new Promise((res,rej)=>{const s=document.createElement("script");s.src="atlas3d/atlas3d.js?v=12";
+ const load=()=>eng?Promise.resolve(eng):loading||(loading=new Promise((res,rej)=>{const s=document.createElement("script");s.src="atlas3d/atlas3d.js?v=13";
   s.onload=()=>window.A3D_ENGINE?res(eng=window.A3D_ENGINE):rej();s.onerror=rej;document.head.appendChild(s)}));
  /* Préchargement du moteur et du modèle dès que l'appli est au repos (le service worker les garde ensuite en cache). */
  const warm=()=>load().catch(()=>{});
